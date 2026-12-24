@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>North Lane Gym · Lucknow | v2 Renewal &amp; Grace Demo</title>
+<style>
+*{box-sizing:border-box}
+body{--ink:#102f2b;--muted:#526a67;--light:#edf4ee;--green:#00654f;--lime:#c4f582;--amber:#874409;--amber-bg:#ffebd5;--red:#912b1e;--red-bg:#ffe3dc;margin:0;background:#f3f6f3;color:var(--ink);font:15px/1.5 "Segoe UI",Arial,sans-serif}
+button,select,input{font:inherit;color:inherit}
+button,select{cursor:pointer;background:white;border:0;border-radius:10px;padding:10px 15px;font-weight:600}
+button:hover:not(:disabled){filter:brightness(.945)}
+button:disabled{opacity:.52;cursor:not-allowed}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #d18433;outline-offset:1px}
+input.search{width:100%;padding:10px 13px;border:1px solid #c9dad2;border-radius:10px;background:#f9fbf9;margin-top:12px;font-size:14px}
+header{background:var(--ink);color:white}
+.wrap{width:min(1140px,94%);margin:auto}
+.flex,header .wrap,.brand,.tabs,.item,.pill,.face{display:flex;align-items:center;gap:10px}
+.flex,header .wrap,.item{justify-content:space-between}
+header .wrap{padding:16px 0}
+.brand{font-size:18px;letter-spacing:-.5px;font-weight:700;white-space:nowrap}
+.logo{display:flex;gap:3px;align-items:end;height:24px}
+.logo i{background:var(--lime);width:5px;border-radius:3px;height:50%}
+.logo i+i{height:75%}
+.logo i+i+i{height:100%}
+.tabs{padding:4px;background:#ffffff17;border-radius:12px;gap:3px}
+.tabs button,.reset{font-size:14px;background:none;color:#e0eee8;padding:8px 16px}
+.tabs .on,.lime{background:var(--lime);color:var(--ink)}
+.reset{padding-right:0;white-space:nowrap}
+.demo{color:#395249;font-size:13px;text-align:center;padding:8px 12px;background:#e0ede3}
+.heading{margin:24px 0 18px;gap:14px;flex-wrap:wrap}
+.over{color:var(--green);font-weight:700;font-size:11px;letter-spacing:1.6px;text-transform:uppercase}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(26px,4vw,35px);letter-spacing:-1.2px;line-height:1.2}
+h2{font-size:21px;letter-spacing:-.5px}
+h3{font-size:17px;letter-spacing:-.25px}
+p,.muted,small{color:var(--muted);font-size:14px}
+small{font-size:13px}
+.metrics{display:grid;grid-template-columns:repeat(5,1fr);gap:11px;margin-bottom:18px}
+.card,.metric{border:1px solid #dfe7e0;border-radius:16px;background:white;padding:20px;box-shadow:0 2px 4px #14332205;min-width:0}
+.metric{text-align:left;padding:14px 16px;font-size:13px;font-weight:600;color:var(--muted)}
+.metric b{display:block;font-size:28px;line-height:1.3;letter-spacing:-1px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+.metric.sel{background:var(--ink);color:#d7e9e1;border-color:var(--ink)}
+.metric.sel b{color:var(--lime)}
+.cols{display:grid;gap:18px;grid-template-columns:1.5fr 1fr;align-items:start}
+.member{grid-template-columns:1fr 1.35fr}
+.pill{background:#def4e7;color:#066146;font-size:12px;font-weight:700;width:fit-content;border-radius:30px;padding:4px 10px;white-space:nowrap}
+.pill.grace{background:var(--amber-bg);color:var(--amber)}
+.pill.err{background:var(--red-bg);color:var(--red)}
+.pill.pause{background:#e6ecef;color:#45585f}
+.pill.auto{background:#e2efff;color:#174c86}
+.item{width:100%;text-align:left;padding:11px 10px;border-radius:11px;font-size:15px;margin-top:4px;border:1px solid transparent}
+.item small{display:block;font-weight:400}
+.face{width:37px;height:37px;background:#ebefef;color:#48655d;border-radius:50%;justify-content:center;font-size:13px;font-weight:700;flex:none}
+.item.chosen{background:var(--light);border-color:#c6dfd1;color:var(--green)}
+.item.chosen .face{background:var(--ink);color:white}
+.item .flex{justify-content:start}
+.item .status{text-align:right}
+.status .pill{margin-left:auto}
+.soft{background:var(--light);color:var(--green);font-size:14px;padding:9px 13px}
+.amber-btn{background:var(--amber-bg);color:var(--amber);font-size:14px}
+.danger-btn{background:var(--red-bg);color:var(--red);font-size:14px}
+.strong{background:var(--green);color:white}
+.wa-btn{background:#dcf7e6;color:#075e3c;font-size:13px}
+.stack{display:grid;gap:15px;min-width:0}
+.line{border-top:1px solid #e2eae7;margin:14px 0}
+.info{margin:14px 0;font-size:14px;display:grid;gap:7px}
+.wide{display:block;width:100%;padding:11px 12px;margin-top:9px;text-align:center}
+.tip,.msg,.feedback,.notice{padding:12px 14px;border-radius:11px;background:var(--light);font-size:14px;margin-top:12px}
+.msg{background:#edf6e6;border-radius:0 14px 14px 14px;margin:12px 0 10px}
+.feedback{background:#e3f6d5;color:#18451e}
+.feedback.warn{background:var(--amber-bg);color:var(--amber)}
+.feedback.bad{background:var(--red-bg);color:var(--red)}
+.notice{background:#f4f7f5;border:1px solid #d5e2db;color:#3f5650;margin-top:0;margin-bottom:16px}
+.pass{background:var(--ink);color:white;text-align:center;padding:24px;border:0;position:relative;overflow:hidden}
+.pass.grace-card{background:linear-gradient(160deg,#2b2009,#5e320b)}
+.pass.locked-card{background:linear-gradient(160deg,#3a1511,#6d2118)}
+.pass.paused-card{background:linear-gradient(160deg,#263438,#3e5259)}
+.pass p,.pass small{color:#d4e3dc}
+.pass.grace-card p,.pass.grace-card small{color:#f7dec2}
+.pass.locked-card p,.pass.locked-card small{color:#f5d0c8}
+.pass img{width:min(204px,82%);border-radius:14px;margin:18px auto 10px;display:block;background:white;padding:6px}
+.pass h2{font-size:25px}
+.pass .over{color:var(--lime)}
+.pass.grace-card .over{color:#ffd38a}
+.pass.locked-card .over{color:#ffb9ac}
+.pass .wide{margin-top:18px}
+.lock-box{width:min(220px,90%);margin:18px auto 12px;padding:26px 16px;border-radius:16px;background:#ffffff14;border:1.5px dashed #ffb9ac88}
+.lock-icon{font-size:38px;line-height:1;margin-bottom:8px}
+.grace-banner{background:#ffd38a22;border:1px solid #ffd38a66;color:#ffe6bc;padding:9px 12px;border-radius:10px;font-size:13px;margin-top:10px}
+.days{display:grid;grid-template-columns:repeat(12,1fr);gap:5px;margin-top:12px}
+.day{padding:7px 1px;text-align:center;border-radius:7px;font-size:13px;background:#f0f3f0}
+.day.hit{color:white;background:var(--green);font-weight:600}
+.prefs,.pay-opts{display:flex;gap:8px;flex-wrap:wrap}
+.prefs button{font-size:13px;padding:8px 11px;background:#eef1ef}
+.prefs button[aria-pressed=true]{background:#d9f3e2;color:#005940}
+.pay-opts{display:grid;gap:8px;margin:14px 0}
+.pay-opt{border:1.5px solid #d4e0da;border-radius:12px;padding:11px 13px;text-align:left;background:#fafcfa}
+.pay-opt.on{border-color:var(--green);background:var(--light)}
+.pay-opt small{display:block;font-weight:400}
+.pt-bar{height:9px;border-radius:99px;background:#e6ece8;overflow:hidden;margin:10px 0 6px}
+.pt-bar i{display:block;height:100%;background:var(--green)}
+.pt-bar.empty i{background:var(--red)}
+.row-gap{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+details{margin-top:12px}
+summary{cursor:pointer;font-weight:600;color:var(--green)}
+footer{text-align:center;padding:28px 0;color:var(--muted);font-size:13px}
+dialog{border:0;color:inherit;width:min(450px,94%);border-radius:18px;padding:24px}
+dialog::backdrop{background:#0b2524aa}
+select{border:1px solid #c7d8d0}
+.audit{font-size:12px;color:var(--muted);background:#f5f8f6;padding:8px 10px;border-radius:8px;margin-top:8px}
+@media(max-width:860px){.cols,.member{grid-template-columns:1fr 1fr;gap:12px}.card{padding:15px}.metric{padding:12px}.metric b{font-size:23px}.days{grid-template-columns:repeat(6,1fr)}.face{display:none}}
+@media(max-width:730px){.cols,.member{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(3,1fr);gap:6px}.metric{font-size:12px;padding:9px;border-radius:12px}.metric b{font-size:21px}.metric:last-child{grid-column:span 2}header .wrap{flex-wrap:wrap;gap:10px;padding:12px 0}.tabs{order:3;width:100%}.tabs button{flex:1;padding:8px 6px;font-size:13px}.face{display:flex;width:31px;height:31px}.pass img{width:168px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="brand"><div class="logo"><i></i><i></i><i></i></div>North Lane Gym</div>
+  <nav class="tabs" aria-label="Role view">
+    <button id="tab-owner" onclick="go('owner')">Owner desk</button>
+    <button id="tab-trainer" onclick="go('trainer')">Trainer view</button>
+    <button id="tab-member" onclick="go('member')">Member app</button>
+  </nav>
+  <button class="reset" onclick="resetDemo()">↺ Reset demo</button>
+</div></header>
+<div class="demo"><b>Offline v2 demo</b> · 8 fictional members · Renewal, Grace Period, Trainer PT &amp; UPI/AutoPay flows simulated</div>
+<main id="app" class="wrap"></main>
+<dialog id="modal" aria-labelledby="dlg"></dialog>
+<footer class="wrap">GYM / LKO · Renewal, Dues &amp; PT Recovery Desk · Gomti Nagar, Lucknow · Example date: 12 August</footer>
+<script>
+const passes=["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASkAAAEpCAIAAABA+0PVAAAFHklEQVR4nO3dsZHbOhRA0V2PG1AfP3D/VThwHypBTn+kgAPjPgrn5F5qxb0DzzwC/H69Xl/Adj/2XxLQHmSse9DQHjS0Bw3tQUN70NAeNLQHDe1BQ3vQ0B40tAcN7UFDe9DQHjS0Bw3tQUN70NAeNLQHDe1BQ3vQ0B40tAcN7UFDe9DQHjS0Bw3tQUN70NAeNLQHDe1BQ3vQ+LnzYo9f/33d1vP3nwu/17V/tfxjLP+Byz/GEG9+r+Wse9DQHjS0Bw3tQUN70NAeNLQHDe3BAbP1ITPNN5bPhZePp3dOrpfflE+9y9dY96ChPWhoDxrag4b2oKE9aGgPGtqDs2frOyehOye8y3eFvzFk+/yBd/ka6x40tAcN7UFDe9DQHjS0Bw3tQUN70LjBbH2+nYPmN9f61HPaP5V1Dxrag4b2oKE9aGgPGtqDhvagoT1omK3fbBS+c3+3ifw/Zd2DhvagoT1oaA8a2oOG9qChPWhoDxo3mK3PP9x7+RHuQww5PP9TWfegoT1oaA8a2oOG9qChPWhoDxrag7Nn6/MHzW8sf3P68re0X/t6d74R/kDWPWhoDxrag4b2oKE9aGgPGtqDhvag8f16vaJLn27I6e4HbhgfwroHDe1BQ3vQ0B40tAcN7UFDe9DQHhywb/3AfdDL962/sXxz+jXLP/xz4xvhdz5pYN2DhvagoT1oaA8a2oOG9qChPWhoD87et758tHrrTdw7H0JY/itfm3c/73y/rrHuQUN70NAeNLQHDe1BQ3vQ0B40tAdnz9aHzGp32jkXHjLv/tQp+TXWPWhoDxrag4b2oKE9aGgPGtqDhvbggDPhr/nUndoHMnb/P+seNLQHDe1BQ3vQ0B40tAcN7UFDe9C4wWx9+Z7ra9cass18/n78+ffrMeMuW/egoT3QHpzEugcN7UFDe9DQHjS0BwfM1ofMNIcMZId8jCEj/seMr3cn6x40tAcN7UFDe9DQHjS0Bw3tQUN7cMD71ndurB4y735j/uMEO6/12Dhbf8O+dfh8/s8JDe1BQ3vQ0B40tAcN7UFDe3D2mfA7jzqfv6N5yPMJt34WYj7rHjS0Bw3tQUN70NAeNLQHDe1BQ3tw9mz9mp17rneav+f61sP6x4y7bN2DhvagoT1oaA8a2oOG9qChPWhoDw44E/5T3fok+fkf4zn+O7zGugcN7UFDe9DQHjS0Bw3tQUN70NAeHLBvfch+4fkvcL/2A69ZPrm+9ZH7O1n3oKE9aGgPGtqDhvagoT1oaA8a2oOzz4QfMnWd/zbza6PwnV/v/Gs9ZnxR1j1oaA8a2oOG9qChPWhoDxrag4b24OzZ+pCd2jvNfyH4rR9CmP8HYN2DhvagoT1oaA8a2oOG9qChPWhoDxo3mK3f2vJt5kPG7ju3zz8+dIO/dQ8a2oOG9qChPWhoDxrag4b2oKE9aJit32yAvvP16NcMGWo/ZjyE8IZ1Dxrag4b2oKE9aGgPGtqDhvagoT1o3GC2PuQE72vmj8J3GvI4wXPGX5R1Dxrag4b2oKE9aGgPGtqDhvagoT04e7Z+65HxkDPGr7k2uV4+1H5u/KKG3C/rHjS0Bw3tQUN7oD04iXUPGtqDhvag8f16vaJLw9Gse9DQHjS0Bw3tQUN70NAeNLQHDe1BQ3vQ0B40tAcN7UFDe9DQHjS0Bw3tQUN70NAeNLQHDe1BQ3vQ0B40tAcN7UFDe9DQHjS0Bw3tQUN70NAeNLQHDe2B9uAk1j1oaA++En8B0saASL+jLhsAAAAASUVORK5CYII=", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASkAAAEpCAIAAABA+0PVAAAFKUlEQVR4nO3dsXHkRhBAUVKlBDYPGco/ijOUx4YAefKEYqFw83sW7/nk4sD71UZjsN/HcXwBy/2x/iMB7UHG3IOG9qChPWhoDxrag4b2oKE9aGgPGtqDhvagoT1oaA8a2oOG9qChPWhoDxrag4b2oKE9aGgPGtqDhvagoT1oaA8a2oOG9qChPWhoDxrag4b2oKE9aGgPGtqDxp8rP+z1919f23r/+mfCjTq5jNtv77V/sr/yD5l70NAeNLQHDe1BQ3vQ0B40tAcN7cEDdutDNte374W3XoWvNOQKXzOe8TD3oKE9aGgPGtqDhvagoT1oaA8a2oNn79ZPbL2Dvnbx1zbytx8zn3+j5u/xT5h70NAeNLQHDe1BQ3vQ0B40tAcN7UFjg9361oa8Vn3leXx+yNyDhvagoT1oaA8a2oOG9qChPWhoDxp26ze4fdE85AT6kHenfypzDxrag4b2oKE9aGgPGtqDhvagoT1obLBb3/qI9Mp3wl+7jCG39z3jMlYy96ChPWhoDxrag4b2oKE9aGgPGtqDZ+/Wtz4ifW1zvfIbxofc3iGXMYS5Bw3tQUN70NAeNLQHDe1BQ3vQ0B40vo/jiD76cww5FT7kMvghcw8a2oOG9qChPWhoDxrag4b2oKE9eMC59fnL35VXOP/c+spfOORGrWTuQUN70NAeNLQHDe1BQ3vQ0B40tAfPPrf+qfvTlW+Sv/2nrlm5x3+P/yufMPegoT1oaA8a2oOG9qChPWhoDxrag2fv1ufvoK9ZeVL79s+av3Y/MX8jb+5BQ3vQ0B40tAcN7UFDe9DQHjS0Bw94J/z8F6SvXIUPWTRf+6lrl3H7Uw2vu//brGTuQUN70NAeNLQHDe1BQ3vQ0B40tAeNDb5v/eSnVm7JT37hkHPQQ55PuP2zrpn/knlzDxraA+3Bk5h70NAeNLQHDe1BQ3vw7HPrKze8Q97TvvIyTmz93e4nhlzGCXMPGtqDhvagoT1oaA8a2oOG9qChPWhssFuf/33rKxfNK8+S327lsxDz1+7mHjS0Bw3tQUN70NAeNLQHDe1BQ3vQ2GC3PuRrxK+9mv52QxboQ7bkWzP3oKE9aGgPGtqDhvagoT1oaA8a2oPG3rv1IefWTzjS/ltv79bMPWhoDxrag4b2oKE9aGgPGtqDhvag8X0cR/TRn2PrQ9xDLv414z3tK5l70NAeNLQHDe1BQ3vQ0B40tAcN7cEDzq1vfWz5ZMO78iD8kJP1Q7bkrxkPBlxj7kFDe9DQHjS0Bw3tQUN70NAeNLQHz34n/JB15/xvTr92o1b+u1b+Kd93342VF2/uQUN70NAeNLQHDe1BQ3vQ0B40tAfP3q0POam90pCvfd/6IYT3pXs45D+AuQcN7UFDe9DQHjS0Bw3tQUN70NAeNDbYrX+q21fGJ27fJq9car/+/xduvXY396ChPWhoDxrag4b2oKE9aGgPGtqDht3677VyS35tBz3/wYBPZe5BQ3vQ0B40tAcN7UFDe9DQHjS0B40NdutD3uA9xMqN/JAHA94LD92vZO5BQ3vQ0B40tAcN7UFDe9DQHjS0B43v4ziWfdjWx5aHvAX9mq0vY+srPGHuQUN70NAeNLQH2oMnMfegoT1oaA8esFsH/mPuQUN70NAeNLQHDe1BQ3vQ0B40tAcN7UFDe9DQHjS0Bw3tQUN70NAeNLQHDe1BQ3vQ0B40tAcN7UFDe9DQHjS0Bw3tQUN70NAeNLQHDe1BQ3vQ0B40tAfagycx96ChPfhK/As3dHv8P6vOnwAAAABJRU5ErkJggg==", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASkAAAEpCAIAAABA+0PVAAAFMElEQVR4nO3dsXHcOhRAUcnjBraPH7j/Khy4jy2BTn/EgMbgPi7PKUDESr4Dz7wF8X0cxxew3Y/9jwS0Bxn7HjS0Bw3tQUN70NAeNLQHDe1BQ3vQ0B40tAcN7UFDe9DQHjS0Bw3tQUN70NAeNLQHDe1BQ3vQ0B40tAcN7UFDe9DQHjS0Bw3tQUN70NAeNLQHDe1BQ3vQ0B40fu582OvXf1+39f79Z+3nWv4DrzlZxjWf+ldezr4HDe1BQ3vQ0B40tAcN7UFDe9DQHjxgtj5kpnli+ZR8pyHLmL/C14zpv30PGtqDhvagoT1oaA8a2oOG9qChPXj2bH3nJHTnSW2n3f/9d3jrOf4J+x40tAcN7UFDe9DQHjS0Bw3tQUN70LjBbH2+awP05cPfaz9w5wr5P/seNLQHDe1BQ3vQ0B40tAcN7UFDe9AwW59o+bzbAH0g+x40tAcN7UFDe9DQHjS0Bw3tQUN70LjBbH3+6ekh93cvX8b8Q/e3Zt+DhvagoT1oaA8a2oOG9qChPWhoD549Wx8ynp7/uvidd7svN2QZQ9j3oKE9aGgPGtqDhvagoT1oaA8a2oPG93Ec0aMfYcg0+YGnwuez70FDe9DQHjS0Bw3tQUN70NAeNLQHDzi3vvOk9s5R+Mkydl6Pfm3xyz/ytWe9Z/yidn4Jwb4HDe1BQ3vQ0B40tAcN7UFDe9DQHjxgtj7kpeVDJtfXJvLL58Lz/yifyr4HDe1BQ3vQ0B40tAcN7UFDe9DQHjRucG792g+cP00+sfME+jXLvzNwzc5D98vZ96ChPWhoDxrag4b2oKE9aGgPGtqDxg3uW995zHzniH+5nd8ZWH6y/rXxr3zCO+Hh8/k/JzS0Bw3tQUN70NAeNLQHDe3BA86tL7d8ILvzJu5bD5p3viH/mvlvJ7DvQUN7oD14EvseNLQHDe1BQ3vQ0B40bjBbf+Dh9J2np3fe7b7Ta8YA/YR9Dxrag4b2oKE9aGgPGtqDhvagoT149n3rJ259SffO893zj37vXOH8sbt9Dxrag4b2oKE9aGgPGtqDhvagoT14wGx9+SR0yDT52rx7+ecacsx8yOJfM34bJ+x70NAeNLQHDe1BQ3vQ0B40tAcN7UHj+ziObQ8bcmB850XnQw5WD1nGcu87j93te9DQHjS0Bw3tQUN70NAeNLQHDe3BA2brn2rnKHzIHH/ni/rfd37WCfseNLQHDe1BQ3vQ0B40tAcN7UFDe9C4wX3rQ1ybui6/snznlHznZfHXDPliwDX2PWhoDxrag4b2oKE9aGgPGtqDhvbgAbP1+ePOnbPa5UPtnXP8a8u49bOWs+9BQ3vQ0B40tAcN7UFDe9DQHjS0B8+erc+/fPyaa4e451+PPv9Z7/Fjd/seNLQHDe1BQ3vQ0B40tAcN7UFDe9C4wWydypAvIdx6gH7CvgcN7UFDe9DQHjS0Bw3tQUN70NAeNMzWs8Ppy6fJy0+7D3m7+2v1te/XlrGcfQ8a2oOG9qChPWhoDxrag4b2oKE9aNxgtj7/bPLy+9av2Tkl33kj/HvGdfbL2fegoT1oaA8a2oOG9qChPWhoDxrag2fP1oeMO+cPmpebv4xP/Wdj34OG9qChPWhoD7QHT2Lfg4b2oKE9aHwfxxE9Gh7NvgcN7UFDe9DQHjS0Bw3tQUN70NAeNLQHDe1BQ3vQ0B40tAcN7UFDe9DQHjS0Bw3tQUN70NAeNLQHDe1BQ3vQ0B40tAcN7UFDe9DQHjS0Bw3tQUN70NAeaA+exL4HDe3BV+Ive1uODFdA+SsAAAAASUVORK5CYII=", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASkAAAEpCAIAAABA+0PVAAAFKUlEQVR4nO3dwY3jRhBA0RnDCTAPH5x/FHtwHgqBzoBYEL39i8P37lpKI3zUAqUmv8/z/AK2+2v/JQHtQcbcg4b2oKE9aGgPGtqDhvagoT1oaA8a2oOG9qChPWhoDxrag4b2oKE9aGgPGtqDhvagoT1oaA8a2oOG9qChPWhoDxrag4b2oKE9aGgPGtqDhvagoT1oaA8a2oPG3zsvdvz7z9djfX79d+Nz3XvV8rdx7x+856d+y8uZe9DQHjS0Bw3tQUN70NAeNLQHDe3BC3brQ3aaF3buu5dvye+59w5f+C0vZ+5BQ3vQ0B40tAcN7UFDe9DQHjS0B+/ere/chO7c8C5fu9+71oWLt7Fz7X48+Vu+x9yDhvagoT1oaA8a2oOG9qChPWhoDxoP2K3P9+i7uw85Pv9C5h40tAcN7UFDe9DQHjS0Bw3tQUN70LBb/7OGnJ62JR/I3IOG9qChPWhoDxrag4b2oKE9aGgPGg/YrQ9ZT+805EHnOzfyn/d9y+YeNLQHDe1BQ3vQ0B40tAcN7UFDe/Du3foLD1bfe5r5zlct98Jv+YK5Bw3tQUN70NAeNLQHDe1BQ3vQ0B68YLf+wrPJj1673+Nb/k3mHjS0Bw3tQUN70NAeNLQHDe1BQ3vwgt36ztPTQxbN98xfhc//Q10Ycorf3IOG9qChPWhoDxrag4b2oKE9aGgPGt/neX7N9ui7oM//YcD8+88fqz/XEOYeNLQHDe1BQ3vQ0B40tAcN7UFDe/Du563fM2SNO2TDu/Mj73zVZ/XPCYb87sLcg4b2oKE9aGgPGtqDhvagoT1oaA/efU/4+evp5Wv3nXvhIT9CuPcOjxmr8OXMPWhoDxrag4b2oKE9aGgPGtqDhvbgBbv15avVe9e6MGSNO+TQ/fI9/s573R8zngh/wdyDhvZAe/Am5h40tAcN7UFDe9DQHjQecG79wvJ9985z64/e/v/UR8zvZO5BQ3vQ0B40tAcN7UFDe9DQHjS0B43v8zy/HmvnQvbCzmstt3PF/+hV+HLmHjS0Bw3tQUN70NAeNLQHDe1BQ3vQeMBuff4ad+fDx3e+aue++5hxW4CdzD1oaA8a2oOG9qChPWhoDxrag4b2oPGAe8LvPBU+5I7r8w/C73wbn9XPdr93reXMPWhoDxrag4b2oKE9aGgPGtqDhvag8YBz6/MNWeMO2Xc/+lcNO5l70NAeNLQHDe1BQ3vQ0B40tAcN7UHjAefWh5i/4R2yrN+5JT+efCd5cw8a2oOG9qChPWhoDxrag4b2oKE9eMFuff7meshT2oc8VP0eC/TfZO5BQ3vQ0B40tAcN7UFDe9DQHjS0B+/erT/6bPLyk9rzF+jzl/XH+JskmHvQ0B40tAcN7UFDe9DQHjS0Bw3tQeMBu/X5li/rl59bf/TZ/+PWR57/NzT3oKE9aGgPGtqDhvagoT1oaA8a2oOG3fqftfyR5ctfdWHnovlY/eaHLNAvmHvQ0B40tAcN7UFDe9DQHjS0Bw3tQeMBu/Uhm9Ahdh7HXv4PLr+h/bH6Vc6tw8/n/5zQ0B40tAcN7UFDe9DQHjS0B+/erc9/OvaQXe1PPd/9mfGbgZ3MPWhoDxrag4b2QHvwJuYeNLQHDe1B4/s8z+jS8GrmHjS0Bw3tQUN70NAeNLQHDe1BQ3vQ0B40tAcN7UFDe9DQHjS0Bw3tQUN70NAeNLQHDe1BQ3vQ0B40tAcN7UFDe9DQHjS0Bw3tQUN70NAeNLQHDe1BQ3ugPXgTcw8a2oOvxP8/R39v9GVwlgAAAABJRU5ErkJggg==", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASkAAAEpCAIAAABA+0PVAAAFHklEQVR4nO3dsZHjRhBA0V3VJYA8ZCj/KM5QHgyBcs8RDBR2fg/xXgAkuNxfbTQH+H6/31/Acn+tf0tAe5Ax96ChPWhoDxrag4b2oKE9aGgPGtqDhvagoT1oaA8a2oOG9qChPWhoDxrag4b2oKE9aGgPGtqDhvagoT1oaA8a2oOG9qChPWhoDxrag4b2oKE9aGgPGtqDhvag8Wvlmx3//P21rdfvfz/yc137yCe2/mu8Ln3ka8w9aGgPGtqDhvagoT1oaA8a2oOG9uABu/UhO83b98Ir1+5br/i3/pZvZ+5BQ3vQ0B40tAcN7UFDe9DQHjS0B8/erZ9YuZ7e+lT47S94+3tdu4ytv+UT5h40tAcN7UFDe9DQHjS0Bw3tQUN70Nhgtz7ftR30ys31px6E35q5Bw3tQUN70NAeNLQHDe1BQ3vQ0B407NZ/1rX19O1LbVvygcw9aGgPGtqDhvagoT1oaA8a2oOG9qCxwW59/s29V54Kv/bXuP128bd77fwtX2PuQUN70NAeNLQHDe1BQ3vQ0B40tAfP3q07WP2jd5Ifcv953/KfzD1oaA8a2oOG9qChPWhoDxrag4b2oPH9fr+jt/4cK0+gX7uMIcfn+ZO5Bw3tQUN70NAeNLQHDe1BQ3vQ0B484Nz6ytPTKxfNJ+YvteffLn7lxa/8zYC5Bw3tQUN70NAeNLQHDe1BQ3vQ0B484Nz67TvNlTdIn792/9T7zx8zfoRwO3MPGtqDhvagoT1oaA8a2oOG9qChPXj2bv2aT12Fewb6Xtv/a8w9aGgPGtqDhvagoT1oaA8a2oOG9uAB94QfcpR4/l3Qbz+pPf8s+fH/LzhkFX47cw8a2oOG9qChPWhoDxrag4b2oKE9ePbz1m835CbzJ1Y+Yv72F1y5JT8ufa4hT4Q/Ye5BQ3ugPXgScw8a2oOG9qChPWhoDx6wW7/d7evprRfoWx/iPnb+VcM15h40tAcN7UFDe9DQHjS0Bw3tQUN78IDnrQ8x5ETzyge4X7uMEw9chd/O3IOG9qChPWhoDxrag4b2oKE9aGgPGnvv1m/fQa9cNN/+glvvu48ZX+VK5h40tAcN7UFDe9DQHjS0Bw3tQUN78IDd+u1r3CFL7SEvOP+M/DWvhRe/ciNv7kFDe9DQHjS0Bw3tQUN70NAeNLQHjb3PrQ8xZMM7/07yD3yO/AlzDxrag4b2oKE9aGgPGtqDhvagoT1o/Fr5ZvOPSJ+4tuHd+sz1tStcuSU/xv8NT5h70NAeNLQHDe1BQ3vQ0B40tAcN7cEDdusnhpxN/tS71n/qkfat/9nMPWhoDxrag4b2oKE9aGgPGtqDhvbg2bv1rVerD1ygz1/WH+NvkmDuQUN70NAeNLQHDe1BQ3vQ0B40tAeNDXbr8w1ZoA85jj3k7P9r/N/Q3IOG9qChPWhoDxrag4b2oKE9aGgPGnbrP2vlCfT5B/xXXvwxY4F+wtyDhvagoT1oaA8a2oOG9qChPWhoDxob7NaHbEKHmP9s9xNDfk5wzFi7m3vQ0B40tAcN7UFDe9DQHjS0Bw3twbN36/Ofjj3kwPinnu9+zfjNwErmHjS0Bw3tQUN7oD14EnMPGtqDhvag8f1+v6O3hkcz96ChPWhoDxrag4b2oKE9aGgPGtqDhvagoT1oaA8a2oOG9qChPWhoDxrag4b2oKE9aGgPGtqDhvagoT1oaA8a2oOG9qChPWhoDxrag4b2oKE9aGgPGtoD7cGTmHvQ0B58Jf4DgUWEFjl0CGcAAAAASUVORK5CYII=", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASkAAAEpCAIAAABA+0PVAAAFIklEQVR4nO3dwW3kRhBAUcnYBJiHD84/Ch+ch0LgZjAwiN7+RfK9u3aoGX3UAjVNfp/n+QVs99f+lwS0BxlzDxrag4b2oKE9aGgPGtqDhvagoT1oaA8a2oOG9qChPWhoDxrag4b2oKE9aGgPGtqDhvagoT1oaA8a2oOG9qChPWhoDxrag4b2oKE9aGgPGtqDhvagoT1oaA8av3a+2PHP31+39fPvf2t/r+X/4DXXLmPIxS/34fdaztyDhvagoT1oaA8a2oOG9qChPWhoD16wWx+y0/xg+ZZ8vmsL9GuGvFHHjO2/uQcN7UFDe9DQHjS0Bw3tQUN70NAevHu3vnMTOn/Du/MKP1zGzis8Hvopf2DuQUN70NAeNLQHDe1BQ3vQ0B40tAeNG+zW57u2gx6y/H3q3d3nM/egoT1oaA8a2oOG9qChPWhoDxrag4bd+p815Di2LflA5h40tAcN7UFDe9DQHjS0Bw3tQUN70LjBbn3I+e5bHxifv5H/eein/IG5Bw3tQUN70NAeNLQHDe1BQ3vQ0B68e7f+1IPV1xboQ35quad+yteYe9DQHjS0Bw3tQUN70NAeNLQHDe1B4/s8z+iln2P+ynj5GfkXHjNfztyDhvagoT1oaA8a2oOG9qChPWhoD15wbn3n6enl57uv2fl7PfV28Tsvfud3Bsw9aGgPGtqDhvagoT1oaA8a2oOG9uAF59Z37rvnL7WH7Lvn33/+mPEHsJy5Bw3tQUN70NAeNLQHDe1BQ3vQ0B40bvC89eVr9yG72uUXv3NzPeSdP2a8h9eYe9DQHjS0Bw3tQUN70NAeNLQHDe3BC3br15akLzw9vfyM/Px341j9BzCfuQcN7UFDe9DQHjS0Bw3tQUN70NAevPvc+gtvMv/UjfzOr0nMfyL8B+YeNLQH2oM3MfegoT1oaA8a2oOG9uAFu/UhJ9B3LrV33kn+1oe4j4d+TeIDcw8a2oOG9qChPWhoDxrag4b2oKE9aHyf5/l1WzsXsh/sfK3ldn6d4Nar8OXMPWhoDxrag4b2oKE9aGgPGtqDhvagce97wi835IHgOw/479x3L397b72RN/egoT1oaA8a2oOG9qChPWhoDxrag3ffE37naw1ZTw85dH/Nzsv4eehG3tyDhvagoT1oaA8a2oOG9qChPWhoD16wW59/lPjWV7h80XztMq45xq/ClzP3oKE9aGgPGtqDhvagoT1oaA8a2oPGY8+tLzd/jTtk3738DvkfzP/OwAfmHjS0Bw3tQUN70NAeNLQHDe1BQ3vw7uetD9lcLz89Pf9R7MtZoP9P5h40tAcN7UFDe9DQHjS0Bw3tQUN78O7d+q3PJu/cdw9ZoM9f1h/jb5Jg7kFDe9DQHjS0Bw3tQUN70NAeNLQHjRvs1ucbskB39v9e76G5Bw3tQUN70NAeNLQHDe1BQ3vQ0B407Nb/rGsb3uUPOr9m56L5WH3xQxboH5h70NAeNLQHDe1BQ3vQ0B40tAcN7UHjBrv1IZvQa3buu4c8233nAf9j9U85tw7P5/+c0NAeNLQHDe1BQ3vQ0B40tAfv3q3Pfzr2/AX6NUMWzT8zvjOwk7kHDe1BQ3vQ0B5oD97E3IOG9qChPWh8n+cZvTS8mrkHDe1BQ3vQ0B40tAcN7UFDe9DQHjS0Bw3tQUN70NAeNLQHDe1BQ3vQ0B40tAcN7UFDe9DQHjS0Bw3tQUN70NAeNLQHDe1BQ3vQ0B40tAcN7UFDe9DQHmgP3sTcg4b24CvxG8wNfwP9zJnSAAAAAElFTkSuQmCC", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASkAAAEpCAIAAABA+0PVAAAFFElEQVR4nO3dsZHkNhBA0VuVEmAeMpR/FDKUx4QwcmXRmMLhNwfv+Xvkcu4XpqoX4M/7/f4FbPfH/ksC2oOMdQ8a2oOG9qChPWhoDxrag4b2oKE9aGgPGtqDhvagoT1oaA8a2oOG9qChPWhoDxrag4b2oKE9aGgPGtqDhvagoT1oaA8a2oOG9qChPWhoDxrag4b2oKE9aGgPGn/uvNj191+/Huv1z7/bfq+ba9347DY+u9by2xhi+dO4Yd2DhvagoT1oaA8a2oOG9qChPWhoDw6YrQ+Zad7YOSW/udbO8fTNtZZ/KN/6KX/GugcN7UFDe9DQHjS0Bw3tQUN70NAenD1bvzFkV/jOyfWQn9o5dr+e/Cl/xroHDe1BQ3vQ0B40tAcN7UFDe9DQHjQeMFufb/kR7jsH6FSse9DQHjS0Bw3tQUN70NAeNLQHDe1Bw2x9gZ0vOl8+QDeRr1j3oKE9aGgPGtqDhvagoT1oaA8a2oPGA2br8w/3Xj6e3nkY+41vvdYQ1j1oaA8a2oOG9qChPWhoDxrag4b24OzZ+qMPLR9yuvv8Ef+jP+XlrHvQ0B40tAcN7UFDe9DQHjS0Bw3tQePn/X5Hlz7C8mnyzne781tZ96ChPWhoDxrag4b2oKE9aGgPGtqDA/at2wddPd7lPzVk+n/NuPnPWPegoT1oaA8a2oOG9qChPWhoDxrag7P3re/cWL3zMPbl5t/8Z/Pu14yb38m6Bw3tQUN70NAeNLQHDe1BQ3vQ0B4cMFv/1rnwTjtfdD7kZfHfyroHDe1BQ3vQ0B40tAcN7UFDe9DQHhxwJvyQHeg3lh8/vvM88/mM3f/PugcN7UFDe9DQHjS0Bw3tQUN70NAenP2+9c8M2Vg9ZEr+6Nt4zXhLu/etw/fznRO0Byex7kFDe9DQHjS0Bw3twQGz9fkbxoccMj//5pd/Xtfq32vIAP2GdQ8a2oOG9qChPWhoDxrag4b2oKE9OPt96zd2TkJ3TpPn/147r3VtnK3fsG8dvp/vnNDQHjS0Bw3tQUN70NAeNLQHjQfsW5//vvUhU/JHX+u1cYA+hHUPGtqDhvagoT1oaA8a2oOG9qChPTh7tj5/z/WQf/DGkKPO5z+Na8ZE3roHDe1BQ3vQ0B40tAcN7UFDe9DQHhxwJvy3evRJ8vNv4zX+GX7GugcN7UFDe9DQHjS0Bw3tQUN70NAeHLBvfch+4UefWr/8GS6fXA85PH8+6x40tAcN7UFDe9DQHjS0Bw3tQUN7cPaZ8EOmrkOm/8s3ce98vPOvdc14UNY9aGgPGtqDhvagoT1oaA8a2oOG9uDs2fqQndoHzvHn3/z1pf8BrHvQ0B40tAcN7UFDe9DQHjS0Bw3tQeMBs/VvNeRM+M/s3D5/rX6pun3rcDTfOaGhPWhoDxrag4b2oKE9aGgPGmbrC8wfGS+/jflD7WvGHyHcsO5BQ3vQ0B40tAcN7UFDe9DQHjS0B40HzNaHnOC93Gcz6Pkj451j92v13yfsZN2DhvagoT1oaA8a2oOG9qChPWhoD86erT96ZPzoCe/OEf/NtV4bn4Yz4eFovnNCQ3vQ0B5oD05i3YOG9qChPWj8vN/v6NJwNOseNLQHDe1BQ3vQ0B40tAcN7UFDe9DQHjS0Bw3tQUN70NAeNLQHDe1BQ3vQ0B40tAcN7UFDe9DQHjS0Bw3tQUN70NAeNLQHDe1BQ3vQ0B40tAcN7UFDe6A9OIl1Dxrag1+J/wBsTX7866DP+QAAAABJRU5ErkJggg==", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASkAAAEpCAIAAABA+0PVAAAFPUlEQVR4nO3dwXHkNhBAUcnlBCaPPTj/KHxwHgxhNoM5cGH8pvDefUhqZ39BVS2A3+/3+wvY7q/9twS0BxnrHjS0Bw3tQUN70NAeNLQHDe1BQ3vQ0B40tAcN7UFDe9DQHjS0Bw3tQUN70NAeNLQHDe1BQ3vQ0B40tAcN7UFDe9DQHjS0Bw3tQUN70NAeNLQHDe1BQ3vQ0B40/t55s9c/v74e6/r3vxs/14dPfbD8gjvv9VO/5eWse9DQHjS0Bw3tQUN70NAeNLQHDe3BAbP1ITPNIXPhIffa+TcDB37LH1j3oKE9aGgPGtqDhvagoT1oaA8a2oOzZ+s7J6HLJ7w7R8b3/jWGDLUf/S0vZ92DhvagoT1oaA8a2oOG9qChPWhoDxoPmK3Pt3PevfO4+Pnj6Uez7kFDe9DQHjS0Bw3tQUN70NAeNLQHDbP1Be4dq758Ir/zqHNj9z9n3YOG9qChPWhoDxrag4b2oKE9aGgPGg+YrT96jLvz4Xe+OX25a8Zj7GTdg4b2oKE9aGgPGtqDhvagoT1oaA/Onq3v3HO93L3J9c5P3bP8Xo/+lpez7kFDe9DQHjS0Bw3tQUN70NAeNLQHje/3+x3d+ucYsit852vf+XPWPWhoDxrag4b2oKE9aGgPGtqDhvbggH3ry3dqD3kv+fwN4zsfY+du92vjf5vlrHvQ0B40tAcN7UFDe9DQHjS0Bw3twQGz9Z0HpN97jA+WT+TvXfDR57Tv/DOJa/x+fOseNLQHDe1BQ3vQ0B40tAcN7UFDe3D2+9bnv818p+VPOH8if43fCL+cdQ8a2oOG9qChPWhoDxrag4b2oKE9aDzgfetDJqHzDTnr/tGPcZmtw4/nd05oaA8a2oOG9qChPWhoDxrag7P3rc8/mXy55WPc5TPo5X/VMP/EgJ2se9DQHmgPTmLdg4b2oKE9aGgPGtqDs2frQ3agL3+MnUe43/vUvQsOOUzg9eST/6170NAeNLQHDe1BQ3vQ0B40tAcN7cHZZ8LvHHcun7rufOv3zmnykCn5kLe0L2fdg4b2oKE9aGgPGtqDhvagoT1oaA8O2Le+fNw55NXe88+6Xz52nz+s/2DI2N26Bw3tQUN70NAeNLQHDe1BQ3vQ0B4cMFsfMlqdP3Wd/xg7L3g9eXP6B9Y9aGgPGtqDhvagoT1oaA8a2oOG9uDs963fs3x+unP7/Px77bzga/wG/+Wse9DQHjS0Bw3tQUN70NAeNLQHDe3B2WfCz3dv6rr8MPZ797r3qeXHxQ8Z8V8ztrRb96ChPWhoDxrag4b2oKE9aGgPGtqDs/etDxl37pz+D3nF/IFf5TXjCa170NAeNLQHDe1BQ3vQ0B40tAcN7cHZs/UPhuzvvnfBexPenRvGl99rp9f4nfUfWPegoT1oaA8a2oOG9qChPWhoDxrag8YDZuvzLR9qDxmFL99Zv/znup6899+6Bw3tQUN70NAeNLQHDe1BQ3vQ0B40zNb/X0N2he+ckg+54AfOhIej+Z0TGtqDhvagoT1oaA8a2oOG9qDxgNn6kEnoo59w/vT/tXrsvvzEgOWse9DQHjS0Bw3tQUN70NAeNLQHDe3B2bP1Icd037NzVrvz/Pn5X+X15L9qsO5BQ3vQ0B40tAfag5NY96ChPWhoDxrf7/c7ujUczboHDe1BQ3vQ0B40tAcN7UFDe9DQHjS0Bw3tQUN70NAeNLQHDe1BQ3vQ0B40tAcN7UFDe9DQHjS0Bw3tQUN70NAeNLQHDe1BQ3vQ0B40tAcN7UFDe9DQHmgPTmLdg4b24CvxG2jtg8GKC1CgAAAAAElFTkSuQmCC"];
+const TODAY=12, GRACE_DAYS=3;
+const $=id=>document.getElementById(id), cash=x=>'₹'+x.toLocaleString('en-IN'), date=d=>d>31?(d-31)+' Sep':d+' Aug';
+let people,id,role,filter,query,feedback,receipts,audits,payMethod;
+
+function resetDemo(){
+  people=[
+    ['Aditi Verma','4821',15,0,[1,3,5,6,9,11],{total:12,left:4},true,true,false],
+    ['Kabir Singh','7394',31,500,[3,4,7,9,10],null,false,false,false],
+    ['Zoya Khan','1156',5,0,[1,3,4],null,false,false,false],
+    ['Riya Gupta','6042',28,0,[1,4],null,false,false,true],
+    ['Dev Sharma','9280',30,0,[1,2],null,false,false,false],
+    ['Faiz Ali','3517',10,0,[2,4,8,10],null,false,false,false],
+    ['Meera Roy','8603',27,0,[2,4,5,7,9,12],{total:12,left:0},true,false,false],
+    ['Anuj Sen','2945',23,300,[4,7,9,11],null,false,false,false]
+  ].map(([name,phone4,end,due,days,pt,trainer,autoPay,paused])=>({
+    name,phone4,end,due,days:days.slice(),pt:pt?{...pt}:null,paused,graceExt:0,
+    offers:true,service:true,trainer,autoPay,renewed:false
+  }));
+  receipts=[];audits=[];id=0;filter=0;query='';payMethod='upi';feedback='';
+  go('owner');
+}
+
+const graceEnd=p=>p.end+GRACE_DAYS+p.graceExt;
+const state=p=>p.paused?'paused':p.end>=TODAY?'active':graceEnd(p)>=TODAY?'grace':'expired';
+const canEnter=p=>state(p)==='active'||state(p)==='grace';
+const visited=p=>p.days.includes(TODAY);
+const soon=p=>state(p)==='active'&&p.end<TODAY+7;
+const label=s=>({active:'Active',grace:'Grace +'+GRACE_DAYS+'d',expired:'Expired · Locked',paused:'Paused'})[s];
+const badge=p=>{const s=state(p);return `<span class="pill ${s==='grace'?'grace':s==='expired'?'err':s==='paused'?'pause':''}">${label(s)}</span>`;};
+const badgeSimple=p=>{const s=state(p);return `<span class="pill ${s==='grace'?'grace':s==='expired'?'err':s==='paused'?'pause':''}">${s==='active'?'Active':s==='grace'?'Grace':s==='expired'?'Expired':'Paused'}</span>`;};
+
+const filters=[p=>true,p=>state(p)==='active',p=>state(p)==='grace',p=>p.due>0,visited,p=>state(p)==='expired'];
+const fNames=['All members','Active','Grace period','Dues pending','Visits today','Expired / Locked'];
+const fDesc=[
+  'Search by name or last 4 phone digits (fast desk fallback).',
+  'Paid & valid through today. Includes active members with approved instalments.',
+  'Within 3-day grace window after expiry. QR still works — follow up privately.',
+  'Overdue instalments only. Settling dues does NOT add membership days.',
+  'One visit logged per member per day.',
+  'Past grace period. QR pass is LOCKED until renewed or owner extends grace.'
+];
+
+function go(r){role=r;feedback='';render();window.scrollTo(0,0);}
+function choose(i){id=i;feedback='';render();if(role!=='member'&&innerWidth<=730&&$('detail'))$('detail').scrollIntoView({block:'start'});}
+function showList(i){filter=i;feedback='';const idx=people.findIndex(filters[i]);if(idx>=0&&!filters[i](people[id]))id=idx;render();}
+function onSearch(v){query=v;render();}
+
+function scan(){
+  const p=people[id],s=state(p);let txt='',cls='';
+  if(s==='paused'){txt='Pass paused. Ask owner to resume the hold.';cls='bad';}
+  else if(s==='expired'){txt='Entry blocked — pass locked past 3-day grace period. Renew or ask owner for +3d override.';cls='bad';}
+  else if(visited(p)){txt='Already checked in today. No duplicate visit recorded.';cls=s==='grace'?'warn':'';}
+  else{
+    p.days.push(TODAY);
+    if(s==='grace'){txt='Grace check-in allowed (ends '+date(graceEnd(p))+'). Quietly flagged on desk & owner list.';cls='warn';}
+    else{txt='Entry approved. One visit logged for 12 Aug.';}
+  }
+  feedback=`<div role="status" class="feedback ${cls}"><b>${p.name}</b><br>${txt}</div>`;
+  render();
+}
+
+function extendGrace(){
+  const p=people[id];
+  if(state(p)!=='expired')return;
+  p.graceExt=(TODAY+GRACE_DAYS)-(p.end+GRACE_DAYS);
+  audits.unshift({id,msg:`Owner granted +3d grace (to ${date(graceEnd(p))}) · Reason: UPI delay / regular member`});
+  feedback=`<div role="status" class="feedback warn"><b>Grace extended (+3 days)</b><br>QR pass unlocked temporarily through ${date(graceEnd(p))}. Logged in owner audit trail.</div>`;
+  if(!filters[filter](p))filter=0;
+  render();
+}
+
+function usePT(){
+  const p=people[id];
+  if(!p.pt||p.pt.left<=0)return;
+  p.pt.left-=1;
+  feedback=`<div role="status" class="feedback ${p.pt.left===0?'bad':''}"><b>${p.name} · PT session logged</b><br>${p.pt.left===0?'0 / '+p.pt.total+' left — PT pack LOCKED. Ask member to check with reception.':p.pt.left+' / '+p.pt.total+' sessions remaining.'}</div>`;
+  render();
+}
+
+function setPay(m){payMethod=m;openCheckout();}
+function openCheckout(){
+  const p=people[id];
+  if(p.paused)return;
+  const isDue=p.due>0;
+  const start=Math.max(p.end+1,TODAY);
+  const amt=isDue?p.due:(payMethod==='autopay'?1399:1500);
+  const opts=isDue?'':`
+    <div class="pay-opts">
+      <button class="pay-opt ${payMethod==='upi'?'on':''}" onclick="setPay('upi')">Direct UPI · ₹1,500<small>₹0 gateway fee · Paid to gym UPI QR, staff verifies</small></button>
+      <button class="pay-opt ${payMethod==='cash'?'on':''}" onclick="setPay('cash')">Cash at desk · ₹1,500<small>Logged against today’s cash drawer</small></button>
+      <button class="pay-opt ${payMethod==='autopay'?'on':''}" onclick="setPay('autopay')">Optional UPI AutoPay · ₹1,399/mo<small>Save ₹100/mo · 24-hr RBI alert · Cancel anytime in GPay/PhonePe</small></button>
+    </div>`;
+  $('modal').innerHTML=`<div class="over">Simulated payment</div>
+    <h2 id="dlg">${isDue?'Settle overdue instalment':'Renew for 30 days'}</h2>
+    <div class="line"></div>
+    <h3>${p.name}</h3>
+    <p>${isDue?'Existing pass stays valid through '+date(p.end)+' (no extra days added).':date(start)+' through '+date(start+29)+' · Gym access'}</p>
+    ${opts}
+    <div class="flex" style="margin:12px 0"><span>Total payable</span><h2>${cash(amt)}</h2></div>
+    <p>No real money moves. Confirm to simulate verification and issue a receipt.</p>
+    <button class="wide strong" onclick="pay()">Confirm demo payment</button>
+    <button class="wide soft" onclick="$('modal').close()">Cancel</button>`;
+  if(!$('modal').open)$('modal').showModal();
+}
+
+function pay(){
+  if(!$('modal').open)return;
+  $('modal').close();
+  const p=people[id];
+  const isDue=p.due>0;
+  const methodLabel=isDue?'Direct UPI':(payMethod==='autopay'?'UPI AutoPay':payMethod==='cash'?'Cash':'Direct UPI');
+  const amt=isDue?p.due:(payMethod==='autopay'?1399:1500);
+  if(isDue){p.due=0;}
+  else{
+    p.end=Math.max(p.end+1,TODAY)+29;
+    p.graceExt=0;
+    p.renewed=true;
+    if(payMethod==='autopay')p.autoPay=true;
+  }
+  receipts.push({id,kind:isDue?'Dues cleared':'Renewed',method:methodLabel,amount:amt,ref:101+receipts.length});
+  feedback='';
+  if(role==='owner'&&!filters[filter](p))filter=0;
+  render();
+}
+
+function toggle(k){people[id][k]=!people[id][k];render();}
+function toggleAutoPay(){
+  const p=people[id];p.autoPay=!p.autoPay;
+  feedback=`<div class="feedback ${p.autoPay?'':'warn'}"><b>AutoPay ${p.autoPay?'enabled':'paused'} (simulated)</b><br>${p.autoPay?'Member qualifies for ₹1,399/mo AutoPay rate. 24-hr RBI pre-debit alert applies.':'Reverted to manual Direct UPI renewal. No automatic debit will run.'}</div>`;
+  render();
+}
+
+function receiptList(p){
+  return receipts.filter(r=>r.id===id).map(r=>`<div class="feedback"><b>${r.kind} · ${cash(r.amount)} (${r.method})</b><br>Receipt #${r.ref} · 12 Aug<br>${r.kind==='Renewed'?'QR unlocked &amp; old expiry reminders cancelled.':'Balance cleared — plan dates unchanged.'}</div>`).join('');
+}
+
+function buildWaText(p){
+  const first=p.name.split(' ')[0],s=state(p);
+  if(s==='expired')return p.offers?`Hi ${first}, aapka North Lane Gym pass ${date(p.end)} ko expire ho gaya hai (grace ended). Renew karne ke liye reply karein ya reception par milein. STOP likhkar offers band karein.`:'Return offer suppressed — Promotions consent is OFF.';
+  if(s==='grace')return p.service?`Hi ${first}, aapka North Lane Gym pass grace period mein hai (ends ${date(graceEnd(p))}). Direct UPI/cash se renew kar lein taaki access lock na ho.`:'Service reminders are OFF.';
+  if(s==='paused')return 'No reminder sent while pass is paused.';
+  if(!p.service)return 'Service reminders are OFF.';
+  if(p.renewed)return `Thank you ${first}! Payment received. Your pass is valid through ${date(p.end)}.`;
+  if(p.due>0)return `Hi ${first}, North Lane Gym par aapka ${cash(p.due)} instalment pending hai. Please desk par confirm karein.`;
+  if(soon(p))return `Hi ${first}, your North Lane Gym pass expires on ${date(p.end)}. Renew via Direct UPI (${p.autoPay?'₹1,399 AutoPay':'₹1,500'}) to continue smoothly.`;
+  return 'No membership reminder due today.';
+}
+
+function previewWa(){
+  const p=people[id],txt=buildWaText(p);
+  $('modal').innerHTML=`<div class="over">Stage 1 · 1-Tap WhatsApp (Zero Meta API wait)</div>
+    <h2 id="dlg">wa.me link ready</h2>
+    <div class="line"></div>
+    <p><b>To:</b> ${p.name} (••••${p.phone4})</p>
+    <div class="msg">${txt}</div>
+    <small>In pilots 1–5, staff tap once to open WhatsApp on the gym’s existing phone with this message pre-filled. Upgrade to official BSP API after 10+ paying gyms.</small>
+    <button class="wide strong" onclick="$('modal').close()">Done</button>`;
+  $('modal').showModal();
+}
+
+function waCard(p,prefs){
+  const txt=buildWaText(p);
+  const canSend=state(p)!=='paused'&&(p.service||(state(p)==='expired'&&p.offers))&&txt!=='No membership reminder due today.';
+  return `<section class="card"><div class="flex"><span class="over">WhatsApp preview</span>${!prefs&&canSend?`<button class="wa-btn" onclick="previewWa()">1-tap wa.me</button>`:''}</div>
+    <div class="msg">${txt}</div>
+    ${p.trainer?'<small>Trainer update · Your diet plan Week 2 is ready in the Member app.</small>':''}
+    ${prefs?`<div class="line"></div><h3>Message preferences</h3><p>Member controls consent independently of pass access.</p>
+      <div class="prefs" style="margin-top:10px">${[['service','Service'],['offers','Offers'],['trainer','Trainer']].map(([k,t])=>`<button aria-pressed="${p[k]}" onclick="toggle('${k}')">${t} · ${p[k]?'On':'Off'}</button>`).join('')}</div>`:''}
+  </section>`;
+}
+
+function ptCard(p,trainerControls){
+  if(!p.pt)return '';
+  const pct=Math.round((p.pt.left/p.pt.total)*100);
+  const locked=p.pt.left<=0;
+  return `<section class="card">
+    <div class="flex"><h3>Personal Training (PT)</h3><span class="pill ${locked?'err':''}">${locked?'PT Locked':p.pt.left+' / '+p.pt.total+' left'}</span></div>
+    <div class="pt-bar ${locked?'empty':''}"><i style="width:${pct}%"></i></div>
+    <small>${locked?'PT sessions finished. Regular gym pass stays active, but PT is locked until renewed.':'Tracks session-based PT separately from monthly gym membership.'}</small>
+    ${trainerControls?`<button class="wide ${locked?'danger-btn':'strong'}" ${locked?'disabled':''} onclick="usePT()">${locked?'PT pack ended — check with reception':'Log 1 PT session (-1)'}</button>`:''}
+  </section>`;
+}
+
+function ownerView(p){
+  const q=query.trim().toLowerCase();
+  const visible=people.map((m,i)=>({m,i})).filter(({m})=>filters[filter](m)&&(!q||m.name.toLowerCase().includes(q)||m.phone4.includes(q)));
+  const rows=visible.map(({m,i})=>`<button class="item ${i===id?'chosen':''}" onclick="choose(${i})">
+    <span class="flex"><span class="face">${m.name.split(' ').map(t=>t[0]).join('')}</span>
+      <span>${m.name}<small>••${m.phone4} · ${visited(m)?'Checked in today':'Last visit '+date(m.days.at(-1))}${m.pt?' · PT '+m.pt.left+'/'+m.pt.total:''}</small></span></span>
+    <span class="status">${badge(m)}<small>${m.due?cash(m.due)+' owed · ':''}${m.autoPay?'AutoPay · ':''}${date(m.end)}</small></span>
+  </button>`).join('');
+  const s=state(p);
+  const myAudits=audits.filter(a=>a.id===id).map(a=>`<div class="audit">${a.msg}</div>`).join('');
+  return `<div class="flex heading"><div><div class="over">Gomti Nagar · Owner desk · 12 August</div><h1>Renewal &amp; Grace Desk</h1></div><p>${people.length} demo members (illustrative)</p></div>
+  <div class="metrics">
+    ${[1,2,3,4,5].map(i=>`<button class="metric ${filter===i?'sel':''}" onclick="showList(${i})">${fNames[i]}<b>${i===3?cash(people.reduce((a,m)=>a+m.due,0)):people.filter(filters[i]).length}</b></button>`).join('')}
+  </div>
+  <div class="cols">
+    <section class="card">
+      <div class="flex"><h2>${fNames[filter]}</h2><button class="soft" onclick="query='';showList(0)">Show all</button></div>
+      <p>${fDesc[filter]}</p>
+      <input class="search" type="search" placeholder="Quick lookup: name or last 4 phone digits (e.g. 3517)" value="${query.replace(/"/g,'&quot;')}" oninput="onSearch(this.value)">
+      <div class="line"></div>
+      ${rows||'<p>No matching members. Clear search or tap Show all.</p>'}
+    </section>
+    <div id="detail" class="stack">
+      <section class="card">
+        <div class="flex"><h2>${p.name}</h2>${badge(p)}</div>
+        <div class="info">
+          <div class="flex"><span>${p.paused?'Original end':s==='active'?'Valid through':'Expired on'}</span><b>${date(p.end)}</b></div>
+          ${s==='grace'?`<div class="flex"><span>Grace deadline</span><b style="color:var(--amber)">${date(graceEnd(p))}</b></div>`:''}
+          <div class="flex"><span>Outstanding dues</span><b>${cash(p.due)}</b></div>
+          <div class="flex"><span>Billing mode</span><b>${p.autoPay?'UPI AutoPay (₹1,399)':'Direct UPI / Cash (₹1,500)'}</b></div>
+          <div class="flex"><span>August visits</span><b>${p.days.length}</b></div>
+        </div>
+        <button class="wide strong" onclick="go('member')">Open member pass →</button>
+        <button class="wide soft" onclick="scan()">Simulate check-in</button>
+        ${s==='expired'?`<button class="wide amber-btn" onclick="extendGrace()">Owner override · +3 days grace</button>`:''}
+        ${!p.paused&&!p.renewed?`<button class="wide ${p.due?'amber-btn':'soft'}" onclick="openCheckout()">${p.due?'Settle dues · '+cash(p.due):'Renew 30 days · UPI / Cash / AutoPay'}</button>`:''}
+        ${feedback}${receiptList(p)}${myAudits}
+      </section>
+      ${ptCard(p,false)}
+      <section class="card">
+        <div class="flex"><h3>Collected today</h3><h2>${cash(receipts.reduce((a,r)=>a+r.amount,0))}</h2></div>
+        ${receipts.map(r=>`<div class="flex" style="margin-top:6px"><small>#${r.ref} · ${people[r.id].name} (${r.method})</small><b>${cash(r.amount)}</b></div>`).join('')||'<p style="margin-top:6px">New receipts appear here (separated by Direct UPI, Cash &amp; AutoPay).</p>'}
+      </section>
+      ${waCard(p,false)}
+    </div>
+  </div>`;
+}
+
+function trainerView(p){
+  const rows=people.map((m,i)=>`<button class="item ${i===id?'chosen':''}" onclick="choose(${i})">
+    <span class="flex"><span class="face">${m.name.split(' ').map(t=>t[0]).join('')}</span>
+      <span>${m.name}<small>${m.pt?'PT client · '+m.pt.left+'/'+m.pt.total+' left':'Floor member'}</small></span></span>
+    <span class="status">${badgeSimple(m)}</span>
+  </button>`).join('');
+  const s=state(p);
+  return `<div class="flex heading"><div><div class="over">Gomti Nagar · Trainer view</div><h1>Member Badges &amp; PT</h1></div><p>No fee amounts visible</p></div>
+  <div class="notice"><b>Role privacy active:</b> Trainers see only <b>Active / Grace / Expired</b> badges and assigned <b>PT sessions</b>. Rupee dues, revenue and CSV exports are hidden so trainers never have to chase payments.</div>
+  <div class="cols">
+    <section class="card"><h2>Gym floor &amp; PT clients</h2><p>Tap a member to see their check-in badge or log a PT session.</p><div class="line"></div>${rows}</section>
+    <div id="detail" class="stack">
+      <section class="card">
+        <div class="flex"><h2>${p.name}</h2>${badgeSimple(p)}</div>
+        <div class="tip">${s==='active'?'Good to train. Pass is active.':s==='grace'?'In short grace window — train normally; reception will handle renewal quietly.':s==='expired'?'Pass paused past grace. Politely say: “Please check in with reception.”':'Membership is on hold. See reception.'}</div>
+        ${feedback}
+      </section>
+      ${p.pt?ptCard(p,true):`<section class="card"><h3>No PT package assigned</h3><p>This member has a regular gym pass only.</p></section>`}
+      ${id===0?'<section class="card"><h3>Assigned diet plan</h3><details open><summary>Week 2 plan · Published 11 Aug</summary><div class="tip">Breakfast · Poha &amp; curd<br>Lunch · Dal, roti &amp; vegetables<br>Dinner · Rice &amp; paneer</div></details></section>':''}
+    </div>
+  </div>`;
+}
+
+function memberView(p){
+  const s=state(p);
+  const cardCls=s==='grace'?'grace-card':s==='expired'?'locked-card':s==='paused'?'paused-card':'';
+  const qrArea=s==='expired'
+    ?`<div class="lock-box"><div class="lock-icon">🔒</div><b>QR Pass Locked</b><p style="margin-top:6px">Ended ${date(p.end)} · 3-day grace ended ${date(graceEnd(p))}. Renew to unlock check-in.</p></div>`
+    :s==='paused'
+    ?`<div class="lock-box"><div class="lock-icon">⏸</div><b>Pass Paused</b><p style="margin-top:6px">Owner hold active. Contact reception to resume your dates.</p></div>`
+    :`<img alt="Sample QR for ${p.name}" src="${passes[id]}">${s==='grace'?`<div class="grace-banner">Grace day ${TODAY-p.end} of ${GRACE_DAYS} · Renew by <b>${date(graceEnd(p))}</b> to keep access</div>`:''}`;
+  const cta=s==='paused'?'<div class="tip">Contact the desk to resume your pass.</div>':
+    (s==='expired'||p.due>0||!p.renewed)?`<button class="wide ${s==='expired'?'lime':'strong'}" onclick="openCheckout()">${p.due?'Settle dues · '+cash(p.due):'Renew 30 days · UPI / Cash / AutoPay'}</button>`:'';
+  return `<div class="flex heading"><div><div class="over">Member web pass (PWA) · 12 Aug</div><h1>My pass</h1></div>
+    <select aria-label="Demo member" onchange="choose(+this.value)">${people.map((m,i)=>`<option value="${i}" ${id===i?'selected':''}>${m.name} (${state(m)})</option>`).join('')}</select>
+  </div>
+  <div class="cols member">
+    <div class="stack">
+      <section class="card pass ${cardCls}">
+        <div class="flex"><span class="over">North Lane Gym</span>${badge(p)}</div>
+        ${qrArea}
+        <h2>${p.name}</h2>
+        <p>${s==='paused'?'Membership paused':s==='expired'?'Expired on '+date(p.end):s==='grace'?'Grace through '+date(graceEnd(p)):'Valid through '+date(p.end)}</p>
+        ${p.autoPay?'<div style="margin-top:8px"><span class="pill auto" style="margin:auto">UPI AutoPay · ₹1,399/mo</span></div>':''}
+        ${s==='active'||s==='grace'?`<button class="wide lime" onclick="scan()">Simulate check-in</button>`:''}
+        ${cta}
+        <small style="display:block;margin-top:10px">${s==='expired'?'Locked past grace — not a timeout bug':'Demo pass · No app store download'}</small>
+      </section>
+      ${feedback}${receiptList(p)}
+    </div>
+    <div class="stack">
+      <section class="card">
+        <div class="flex"><h3>August attendance</h3><b>${p.days.length} visits</b></div>
+        <div class="days">${Array.from({length:12},(_,i)=>`<div class="day ${p.days.includes(i+1)?'hit':''}">${i+1}</div>`).join('')}</div>
+        <p style="margin-top:10px">${visited(p)?'Checked in today':'Last visit on '+date(p.days.at(-1))} · Green marks a visit</p>
+      </section>
+      ${ptCard(p,false)}
+      ${s!=='paused'?`<section class="card">
+        <div class="flex"><h3>Optional UPI AutoPay</h3><span class="pill ${p.autoPay?'auto':'pause'}">${p.autoPay?'ON':'OFF'}</span></div>
+        <p style="margin-top:6px">Save <b>₹100/mo</b> (₹1,399 vs ₹1,500 manual). 24-hr RBI pre-debit alert. Pause or cancel anytime in GPay / PhonePe.</p>
+        <button class="wide soft" onclick="toggleAutoPay()">${p.autoPay?'Pause AutoPay (switch to manual UPI)':'Enable optional AutoPay · ₹1,399/mo'}</button>
+      </section>`:''}
+      ${waCard(p,true)}
+      ${id===0?'<section class="card"><h3>From your trainer</h3><details><summary>Open diet plan · Week 2</summary><p>Trainer’s sample plan · 11 Aug</p><div class="tip">Breakfast · Poha &amp; curd<br>Lunch · Dal, roti &amp; vegetables<br>Dinner · Rice &amp; paneer</div><small>Illustrative content only.</small></details></section>':''}
+    </div>
+  </div>`;
+}
+
+function render(){
+  if(role==='owner'&&!filters[filter](people[id]))filter=0;
+  ['owner','trainer','member'].forEach(r=>$('tab-'+r).className=role===r?'on':'');
+  $('app').innerHTML=(role==='owner'?ownerView:role==='trainer'?trainerView:memberView)(people[id]);
+}
+resetDemo();
+</script>
+</body>
+</html>
