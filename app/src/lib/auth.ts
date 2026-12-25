@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { NextResponse } from "next/server";
 import { prisma } from "./prisma";
@@ -68,18 +68,28 @@ export async function setSessionCookie(rawToken: string, expiresAt: Date, isSecu
   });
 }
 
-export async function clearSessionCookie(): Promise<void> {
+async function readRawSessionToken(): Promise<string | null> {
+  const hdrs = await headers();
+  const authHeader = hdrs.get("authorization");
+  if (authHeader && authHeader.toLowerCase().startsWith("bearer ")) {
+    const token = authHeader.slice(7).trim();
+    if (token) return token;
+  }
   const store = await cookies();
-  const raw = store.get(SESSION_COOKIE_NAME)?.value;
+  return store.get(SESSION_COOKIE_NAME)?.value ?? null;
+}
+
+export async function clearSessionCookie(): Promise<void> {
+  const raw = await readRawSessionToken();
   if (raw) {
     await prisma.session.deleteMany({ where: { tokenHash: hashToken(raw) } });
   }
+  const store = await cookies();
   store.delete(SESSION_COOKIE_NAME);
 }
 
 export async function getSession(): Promise<SessionContext | null> {
-  const store = await cookies();
-  const raw = store.get(SESSION_COOKIE_NAME)?.value;
+  const raw = await readRawSessionToken();
   if (!raw) return null;
 
   const session = await prisma.session.findUnique({

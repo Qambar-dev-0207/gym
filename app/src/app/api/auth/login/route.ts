@@ -38,11 +38,15 @@ export async function POST(req: Request) {
     const { rawToken, expiresAt } = await createSession(user.id, user.gymId);
     const proto = req.headers.get("x-forwarded-proto");
     const isSecure = proto === "https" || req.url.startsWith("https://");
-    await setSessionCookie(rawToken, expiresAt, isSecure);
+    const isMobileClient = req.headers.get("x-client") === "mobile";
+    if (!isMobileClient) {
+      await setSessionCookie(rawToken, expiresAt, isSecure);
+    }
 
     return NextResponse.json({
       ok: true,
       redirectTo: roleHomePath(user.role as Role),
+      ...(isMobileClient ? { token: rawToken, expiresAt: expiresAt.toISOString() } : {}),
       user: {
         id: user.id,
         name: user.name,

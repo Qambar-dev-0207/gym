@@ -223,3 +223,32 @@ Use these two clearly separated examples so your pitch always stays tight:
 | `Gym-owner-pilot-offer.pdf` | Updated 1-page sales proposal sheet to hand to Lucknow gym owners. |
 | `Gym-demo.html` | Updated offline interactive prototype (3-state pass, Grace override, Trainer badge view, PT counter, AutoPay toggle, `wa.me` preview). |
 | `Lucknow-gym-MVP-and-pilot.pdf` | Original 16-page v1 technical architecture & engineering reference (DB schema, RLS, webhooks, DPDP Act 2025). |
+| `app/` | Production Next.js 16 + Prisma 6 + Supabase PostgreSQL web app & API backend (cookie + Bearer token auth). |
+| `mobile/` | Unified Flutter app (Owner, Reception, Trainer, Member logins in one app; Gradle `9.5.0` / AGP `9.3.1` / Flutter `3.50.4`). |
+
+---
+
+## 13. Starting the Web & Mobile App
+
+For full prerequisites, troubleshooting, and demo credentials, see [**How to Start & Run the App** in `README.md`](./README.md#how-to-start--run-the-app).
+
+Quick start:
+
+```powershell
+# 1. Start the backend & web app (port 3000)
+Set-Location ".\app"
+npx next dev -H 0.0.0.0 -p 3000
+
+# 2. Run the Flutter app on a USB-connected Android phone
+Set-Location ".\mobile"
+adb -s <SERIAL> reverse tcp:3000 tcp:3000
+flutter run -d <SERIAL> --dart-define=API_BASE_URL=http://127.0.0.1:3000
+
+# Or on an Android emulator (defaults to http://10.0.2.2:3000)
+flutter run -d emulator-5554
+
+# Or in Chrome
+flutter run -d chrome
+```
+
+Demo password for all seeded accounts: `demo1234` (`owner@northlane.demo`, `desk@northlane.demo`, `trainer@northlane.demo`, `aditi@northlane.demo`, `faiz@northlane.demo`, `zoya@northlane.demo`, `owner@ironpeak.demo`).

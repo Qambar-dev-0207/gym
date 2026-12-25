@@ -1,0 +1,71 @@
+import 'package:flutter/foundation.dart';
+import '../../../data/repositories/gym_repository.dart';
+import '../../../domain/models.dart';
+
+class AuthViewModel extends ChangeNotifier {
+  AuthViewModel({required GymRepository repository}) : _repo = repository;
+
+  final GymRepository _repo;
+
+  SessionUser? _user;
+  SessionUser? get user => _user;
+
+  bool _initializing = true;
+  bool get initializing => _initializing;
+
+  bool _busy = false;
+  bool get busy => _busy;
+
+  String? _error;
+  String? get error => _error;
+
+  String get apiBaseUrl => _repo.baseUrl;
+
+  Future<void> bootstrap() async {
+    _initializing = true;
+    notifyListeners();
+    try {
+      await _repo.init();
+      _user = await _repo.restoreSession();
+    } catch (_) {
+      _user = null;
+    } finally {
+      _initializing = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> setApiBaseUrl(String url) async {
+    await _repo.updateBaseUrl(url);
+    _error = null;
+    notifyListeners();
+  }
+
+  Future<bool> login(String identifier, String password) async {
+    _busy = true;
+    _error = null;
+    notifyListeners();
+    try {
+      _user = await _repo.login(identifier: identifier, password: password);
+      return true;
+    } catch (e) {
+      _error = e.toString();
+      return false;
+    } finally {
+      _busy = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> logout() async {
+    _busy = true;
+    notifyListeners();
+    try {
+      await _repo.logout();
+      _user = null;
+    } finally {
+      _busy = false;
+      notifyListeners();
+    }
+  }
+}
