@@ -1,0 +1,314 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Gym {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  locality    String   @default("Gomti Nagar")
+  city        String   @default("Lucknow")
+  upiId       String   @default("")
+  graceDays   Int      @default(3)
+  wallQrToken String   @unique
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  users       User[]
+  plans       Plan[]
+  members     Member[]
+  terms       MembershipTerm[]
+  bills       Bill[]
+  receipts    Receipt[]
+  ptPackages  PtPackage[]
+  ptLogs      PtSessionLog[]
+  visits      Visit[]
+  dietPlans   DietPlan[]
+  auditLogs   AuditLog[]
+  messageLogs MessageLog[]
+}
+
+model User {
+  id           String   @id @default(cuid())
+  gymId        String
+  role         String   // OWNER | DESK | TRAINER | MEMBER
+  name         String
+  email        String?  @unique
+  phone        String
+  passwordHash String
+  memberId     String?  @unique
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  gym             Gym            @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  member          Member?        @relation("MemberAccount", fields: [memberId], references: [id], onDelete: SetNull)
+  assignedMembers Member[]       @relation("AssignedTrainer")
+  sessions        Session[]
+  receipts        Receipt[]
+  visitsRecorded  Visit[]
+  ptAssigned      PtPackage[]    @relation("PtTrainer")
+  ptLogs          PtSessionLog[]
+  dietPlans       DietPlan[]
+  auditLogs       AuditLog[]
+  messagesSent    MessageLog[]
+
+  @@unique([gymId, phone])
+  @@index([gymId, role])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  gymId     String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([gymId])
+}
+
+model Plan {
+  id           String   @id @default(cuid())
+  gymId        String
+  name         String
+  durationDays Int
+  pricePaise   Int
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  gym Gym @relation(fields: [gymId], references: [id], onDelete: Cascade)
+
+  @@unique([gymId, name])
+  @@index([gymId, isActive])
+}
+
+model Member {
+  id                String   @id @default(cuid())
+  gymId             String
+  fullName          String
+  phone             String
+  phoneLast4        String
+  email             String?
+  passToken         String   @unique
+  assignedTrainerId String?
+  joinDate          String   // YYYY-MM-DD (IST)
+  consentService    Boolean  @default(true)
+  consentOffers     Boolean  @default(true)
+  consentTrainer    Boolean  @default(false)
+  preferredLang     String   @default("en") // en | hi
+  notes             String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  gym             Gym              @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  assignedTrainer User?            @relation("AssignedTrainer", fields: [assignedTrainerId], references: [id], onDelete: SetNull)
+  account         User?            @relation("MemberAccount")
+  terms           MembershipTerm[]
+  bills           Bill[]
+  receipts        Receipt[]
+  ptPackages      PtPackage[]
+  ptLogs          PtSessionLog[]
+  visits          Visit[]
+  dietPlans       DietPlan[]
+  auditLogs       AuditLog[]
+  messageLogs     MessageLog[]
+
+  @@unique([gymId, phone])
+  @@index([gymId, phoneLast4])
+  @@index([gymId, fullName])
+}
+
+model MembershipTerm {
+  id                   String    @id @default(cuid())
+  gymId                String
+  memberId             String
+  planNameSnapshot     String
+  durationDaysSnapshot Int
+  pricePaiseSnapshot   Int
+  startDate            String    // YYYY-MM-DD (IST)
+  endDate              String    // YYYY-MM-DD (IST)
+  graceExtDays         Int       @default(0)
+  status               String    @default("ACTIVE") // ACTIVE | PAUSED | SUPERSEDED
+  pausedAt             DateTime?
+  pausedLocalDate      String?
+  pauseReason          String?
+  totalPausedDays      Int       @default(0)
+  createdAt            DateTime  @default(now())
+
+  gym      Gym       @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  member   Member    @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  bills    Bill[]
+  receipts Receipt[]
+
+  @@index([gymId, memberId, status])
+  @@index([gymId, endDate])
+}
+
+model Bill {
+  id          String   @id @default(cuid())
+  gymId       String
+  memberId    String
+  termId      String?
+  description String
+  amountPaise Int
+  paidPaise   Int      @default(0)
+  dueDate     String   // YYYY-MM-DD (IST)
+  status      String   @default("OPEN") // OPEN | PAID | CANCELLED
+  createdAt   DateTime @default(now())
+
+  gym      Gym             @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  member   Member          @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  term     MembershipTerm? @relation(fields: [termId], references: [id], onDelete: SetNull)
+  receipts Receipt[]
+
+  @@index([gymId, status, dueDate])
+  @@index([gymId, memberId])
+}
+
+model Receipt {
+  id               String   @id @default(cuid())
+  gymId            String
+  memberId         String
+  termId           String?
+  billId           String?
+  receiptNumber    Int
+  kind             String   // NEW_MEMBER | RENEWAL | DUES | PT_PACK | REFUND
+  method           String   // DIRECT_UPI | CASH | AUTOPAY_SIM | REVERSAL
+  amountPaise      Int      // positive for payments, negative for reversals
+  referenceNote    String?
+  recordedByUserId String
+  localDate        String   // YYYY-MM-DD (IST)
+  createdAt        DateTime @default(now())
+
+  gym        Gym             @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  member     Member          @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  term       MembershipTerm? @relation(fields: [termId], references: [id], onDelete: SetNull)
+  bill       Bill?           @relation(fields: [billId], references: [id], onDelete: SetNull)
+  recordedBy User            @relation(fields: [recordedByUserId], references: [id], onDelete: Restrict)
+
+  @@unique([gymId, receiptNumber])
+  @@index([gymId, localDate])
+  @@index([gymId, memberId])
+}
+
+model PtPackage {
+  id                String   @id @default(cuid())
+  gymId             String
+  memberId          String
+  trainerId         String?
+  packName          String
+  totalSessions     Int
+  remainingSessions Int
+  pricePaise        Int
+  status            String   @default("ACTIVE") // ACTIVE | EXHAUSTED | CANCELLED
+  purchasedDate     String   // YYYY-MM-DD (IST)
+  createdAt         DateTime @default(now())
+
+  gym     Gym            @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  member  Member         @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  trainer User?          @relation("PtTrainer", fields: [trainerId], references: [id], onDelete: SetNull)
+  logs    PtSessionLog[]
+
+  @@index([gymId, memberId, status])
+  @@index([gymId, trainerId])
+}
+
+model PtSessionLog {
+  id             String   @id @default(cuid())
+  gymId          String
+  ptPackageId    String
+  memberId       String
+  loggedByUserId String
+  localDate      String   // YYYY-MM-DD (IST)
+  note           String?
+  createdAt      DateTime @default(now())
+
+  gym       Gym       @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  ptPackage PtPackage @relation(fields: [ptPackageId], references: [id], onDelete: Cascade)
+  member    Member    @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  loggedBy  User      @relation(fields: [loggedByUserId], references: [id], onDelete: Restrict)
+
+  @@index([gymId, ptPackageId])
+  @@index([gymId, memberId])
+}
+
+model Visit {
+  id               String   @id @default(cuid())
+  gymId            String
+  memberId         String
+  localDate        String   // YYYY-MM-DD (IST)
+  method           String   // DESK_SEARCH | MEMBER_QR | WALL_QR | MANUAL
+  outcome          String   // ADMITTED | GRACE_ADMITTED
+  recordedByUserId String?
+  note             String?
+  createdAt        DateTime @default(now())
+
+  gym        Gym    @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  member     Member @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  recordedBy User?  @relation(fields: [recordedByUserId], references: [id], onDelete: SetNull)
+
+  @@unique([gymId, memberId, localDate])
+  @@index([gymId, localDate])
+  @@index([gymId, memberId])
+}
+
+model DietPlan {
+  id            String   @id @default(cuid())
+  gymId         String
+  memberId      String
+  trainerId     String?
+  title         String
+  content       String
+  publishedDate String   // YYYY-MM-DD (IST)
+  createdAt     DateTime @default(now())
+
+  gym     Gym    @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  member  Member @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  trainer User?  @relation(fields: [trainerId], references: [id], onDelete: SetNull)
+
+  @@index([gymId, memberId])
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  gymId       String
+  actorUserId String
+  memberId    String?
+  action      String
+  reason      String
+  metaJson    String?
+  createdAt   DateTime @default(now())
+
+  gym    Gym     @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  actor  User    @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
+  member Member? @relation(fields: [memberId], references: [id], onDelete: SetNull)
+
+  @@index([gymId, createdAt])
+  @@index([gymId, memberId])
+}
+
+model MessageLog {
+  id           String   @id @default(cuid())
+  gymId        String
+  memberId     String
+  purpose      String   // EXPIRY | GRACE | DUES | RECEIPT | LAPSED_OFFER | TRAINER
+  body         String
+  channel      String   @default("WA_ME")
+  sentByUserId String
+  createdAt    DateTime @default(now())
+
+  gym    Gym    @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  member Member @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  sentBy User   @relation(fields: [sentByUserId], references: [id], onDelete: Restrict)
+
+  @@index([gymId, createdAt])
+  @@index([gymId, memberId])
+}

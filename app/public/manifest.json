@@ -1,0 +1,10 @@
+{
+  "name": "GYM / LKO · Member Pass",
+  "short_name": "GYM Pass",
+  "description": "Your digital gym membership pass, attendance calendar, PT sessions, and renewals.",
+  "start_url": "/member",
+  "display": "standalone",
+  "background_color": "#f3f6f3",
+  "theme_color": "#102f2b",
+  "icons": []
+}
