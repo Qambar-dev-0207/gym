@@ -561,22 +561,21 @@ class _PreferencesCard extends StatelessWidget {
           children: [
             const Text('Message preferences', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
             const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text('WhatsApp language', style: TextStyle(fontSize: 13, color: AppColors.inkSecondary)),
-                SegmentedButton<String>(
-                  style: const ButtonStyle(visualDensity: VisualDensity.compact),
-                  segments: const [
-                    ButtonSegment(value: 'en', label: Text('English')),
-                    ButtonSegment(value: 'hi', label: Text('Hinglish')),
-                  ],
-                  selected: {data.preferredLang == 'hi' ? 'hi' : 'en'},
-                  onSelectionChanged: busy
-                      ? null
-                      : (sel) => onUpdate({'preferredLang': sel.first}),
-                ),
-              ],
+            const Text('WhatsApp language', style: TextStyle(fontSize: 13, color: AppColors.inkSecondary)),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: SegmentedButton<String>(
+                style: const ButtonStyle(visualDensity: VisualDensity.compact),
+                segments: const [
+                  ButtonSegment(value: 'en', label: Text('English', maxLines: 1, overflow: TextOverflow.ellipsis)),
+                  ButtonSegment(value: 'hi', label: Text('Hinglish', maxLines: 1, overflow: TextOverflow.ellipsis)),
+                ],
+                selected: {data.preferredLang == 'hi' ? 'hi' : 'en'},
+                onSelectionChanged: busy
+                    ? null
+                    : (sel) => onUpdate({'preferredLang': sel.first}),
+              ),
             ),
             const Divider(height: 20, color: AppColors.border),
             SwitchListTile.adaptive(

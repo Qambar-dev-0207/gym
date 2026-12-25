@@ -247,41 +247,60 @@ class _OwnerDeskViewState extends State<OwnerDeskView> {
             ],
           ),
           const SizedBox(height: 16),
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
-            childAspectRatio: 1.45,
+          Column(
             children: [
-              StatTile(
-                label: 'Active',
-                value: '${snap.active}',
-                meta: 'of ${snap.total} total',
-                selected: _filter == 'ACTIVE',
-                onTap: () => setState(() => _filter = _filter == 'ACTIVE' ? 'ALL' : 'ACTIVE'),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: StatTile(
+                        label: 'Active',
+                        value: '${snap.active}',
+                        meta: 'of ${snap.total} total',
+                        selected: _filter == 'ACTIVE',
+                        onTap: () => setState(() => _filter = _filter == 'ACTIVE' ? 'ALL' : 'ACTIVE'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: StatTile(
+                        label: 'Expiring 7d',
+                        value: '${snap.expiringSoon}',
+                        meta: '${snap.grace} in grace',
+                        selected: _filter == 'EXPIRING',
+                        onTap: () => setState(() => _filter = _filter == 'EXPIRING' ? 'ALL' : 'EXPIRING'),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              StatTile(
-                label: 'Expiring 7d',
-                value: '${snap.expiringSoon}',
-                meta: '${snap.grace} in grace',
-                selected: _filter == 'EXPIRING',
-                onTap: () => setState(() => _filter = _filter == 'EXPIRING' ? 'ALL' : 'EXPIRING'),
-              ),
-              StatTile(
-                label: 'Pending dues',
-                value: formatINR(snap.duesTotalPaise),
-                meta: '${snap.duesCount} bills',
-                selected: _filter == 'DUES',
-                onTap: () => setState(() => _filter = _filter == 'DUES' ? 'ALL' : 'DUES'),
-              ),
-              StatTile(
-                label: 'Visits today',
-                value: '${snap.visitsToday}',
-                meta: '${snap.expired} expired',
-                selected: false,
-                onTap: null,
+              const SizedBox(height: 12),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: StatTile(
+                        label: 'Pending dues',
+                        value: formatINR(snap.duesTotalPaise),
+                        meta: '${snap.duesCount} bills',
+                        selected: _filter == 'DUES',
+                        onTap: () => setState(() => _filter = _filter == 'DUES' ? 'ALL' : 'DUES'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: StatTile(
+                        label: 'Visits today',
+                        value: '${snap.visitsToday}',
+                        meta: '${snap.expired} expired',
+                        selected: false,
+                        onTap: null,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),

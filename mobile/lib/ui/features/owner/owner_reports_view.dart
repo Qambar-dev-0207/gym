@@ -95,33 +95,52 @@ class _OwnerReportsViewState extends State<OwnerReportsView> {
           if (_loading && r == null)
             const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator()))
           else if (r != null) ...[
-            GridView.count(
-              crossAxisCount: 2,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              childAspectRatio: 1.45,
+            Column(
               children: [
-                StatTile(
-                  label: 'Renewal rate',
-                  value: r.dueCount > 0 ? '${r.renewalRatePct}%' : '—',
-                  meta: '${r.renewedCount} of ${r.dueCount} due',
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: StatTile(
+                          label: 'Renewal rate',
+                          value: r.dueCount > 0 ? '${r.renewalRatePct}%' : '—',
+                          meta: '${r.renewedCount} of ${r.dueCount} due',
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: StatTile(
+                          label: 'Collections',
+                          value: formatINR(r.rangeTotalPaise),
+                          meta: '${r.receiptCount} receipts',
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                StatTile(
-                  label: 'Collections',
-                  value: formatINR(r.rangeTotalPaise),
-                  meta: '${r.receiptCount} receipts',
-                ),
-                StatTile(
-                  label: 'Silent churn',
-                  value: '${r.silentChurnCount}',
-                  meta: '7d+ absent',
-                ),
-                StatTile(
-                  label: 'Trial conversion',
-                  value: r.leadTotal > 0 ? '${r.leadConversionPct}%' : '—',
-                  meta: '${r.leadConverted} of ${r.leadTotal} leads',
+                const SizedBox(height: 12),
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: StatTile(
+                          label: 'Silent churn',
+                          value: '${r.silentChurnCount}',
+                          meta: '7d+ absent',
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: StatTile(
+                          label: 'Trial conversion',
+                          value: r.leadTotal > 0 ? '${r.leadConversionPct}%' : '—',
+                          meta: '${r.leadConverted} of ${r.leadTotal} leads',
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),

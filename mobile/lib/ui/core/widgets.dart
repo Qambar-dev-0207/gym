@@ -135,16 +135,32 @@ class StatTile extends StatelessWidget {
           border: Border.all(color: selected ? AppColors.accent : AppColors.border),
         ),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label, style: const TextStyle(fontSize: 13, color: AppColors.inkSecondary)),
-            const SizedBox(height: 10),
             Text(
-              value,
-              style: monoStyle(size: 24, color: AppColors.ink, weight: FontWeight.w500),
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 13, color: AppColors.inkSecondary),
+            ),
+            const SizedBox(height: 8),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                value,
+                maxLines: 1,
+                style: monoStyle(size: 24, color: AppColors.ink, weight: FontWeight.w500),
+              ),
             ),
             const SizedBox(height: 6),
-            Text(meta, style: monoStyle(size: 11, color: AppColors.inkMuted)),
+            Text(
+              meta,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: monoStyle(size: 11, color: AppColors.inkMuted),
+            ),
           ],
         ),
       ),
