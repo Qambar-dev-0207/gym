@@ -12,7 +12,14 @@ class GymRepository {
 
   String get baseUrl => _api.baseUrl;
   Future<void> init() => _api.init();
-  Future<void> updateBaseUrl(String url) => _api.setBaseUrl(url);
+  Future<void> updateBaseUrl(String url) async {
+    final uri = Uri.tryParse(url.trim());
+    if (uri==null || !uri.hasAuthority || !['https','http'].contains(uri.scheme) || uri.host.isEmpty || uri.userInfo.isNotEmpty) {
+      throw 'Enter a valid server address.';
+    }
+    if (url.trim() != baseUrl) await _tokens.clearToken();
+    await _api.setBaseUrl(url);
+  }
 
   Future<SessionUser?> restoreSession() async {
     final token = await _tokens.readToken();
@@ -149,13 +156,14 @@ class GymRepository {
     required int totalSessions,
     required double priceRupees,
     String? trainerId,
+    String method='DIRECT_UPI',
   }) async {
     await _api.post('/api/members/$memberId/pt', {
       'packName': packName,
       'totalSessions': totalSessions,
       'priceRupees': priceRupees,
       if (trainerId != null && trainerId.isNotEmpty) 'trainerId': trainerId,
-      'method': 'DIRECT_UPI',
+      'method': method,
     });
   }
 

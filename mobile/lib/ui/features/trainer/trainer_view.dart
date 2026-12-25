@@ -189,7 +189,7 @@ class _TrainerMemberSheetState extends State<_TrainerMemberSheet> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(m.fullName, style: Theme.of(context).textTheme.titleLarge),
+                Expanded(child:Text(m.fullName, style: Theme.of(context).textTheme.titleLarge)),
                 StatusDotLabel(state: m.passState, label: m.passLabel),
               ],
             ),
@@ -204,7 +204,7 @@ class _TrainerMemberSheetState extends State<_TrainerMemberSheet> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text('Personal training', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
+                  const Expanded(child: Text('Personal training', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500))),
                   Text(
                     '${pt.remainingSessions} / ${pt.totalSessions}',
                     style: monoStyle(
@@ -232,7 +232,7 @@ class _TrainerMemberSheetState extends State<_TrainerMemberSheet> {
                         foregroundColor: AppColors.expiredText,
                       )
                     : null,
-                onPressed: _busy || pt.remainingSessions <= 0
+                onPressed: _busy || ![PassState.active,PassState.grace].contains(m.passState) || pt.remainingSessions <= 0
                     ? null
                     : () async {
                         setState(() => _busy = true);

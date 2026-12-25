@@ -153,7 +153,7 @@ class _OwnerReportsViewState extends State<OwnerReportsView> {
                   children: [
                     const Text('Weekly collections', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
                     const SizedBox(height: 4),
-                    Text('Last 8 weeks · current week highlighted', style: monoStyle(size: 11)),
+                    Text('Week ending · latest period highlighted', style: monoStyle(size: 11)),
                     const SizedBox(height: 16),
                     SizedBox(
                       height: 160,
@@ -277,7 +277,7 @@ class _OwnerReportsViewState extends State<OwnerReportsView> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(s.label, style: const TextStyle(fontSize: 13)),
+                            Expanded(child: Text(s.label, style: const TextStyle(fontSize: 13))),
                             Text('${s.total} · ${s.converted} joined', style: monoStyle(size: 12)),
                           ],
                         ),
@@ -285,7 +285,7 @@ class _OwnerReportsViewState extends State<OwnerReportsView> {
                         ClipRRect(
                           borderRadius: BorderRadius.circular(99),
                           child: LinearProgressIndicator(
-                            value: s.total / math.max(1, r.leadSources.first.total),
+                            value: s.total / r.leadSources.fold<int>(1, (largest, source) => math.max(largest, source.total)),
                             minHeight: 6,
                             backgroundColor: AppColors.raised,
                             color: AppColors.accent,

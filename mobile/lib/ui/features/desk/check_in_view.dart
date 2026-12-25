@@ -58,6 +58,7 @@ class _CheckInViewState extends State<CheckInView> {
         passToken: passToken,
         method: method,
       );
+      if(!mounted)return;
       final name = (res['memberName'] ?? '') as String;
       final status = (res['status'] ?? 'ADMITTED') as String;
       final msg = (res['message'] ?? '') as String;
@@ -67,6 +68,7 @@ class _CheckInViewState extends State<CheckInView> {
       });
       await _load();
     } catch (e) {
+      if(!mounted)return;
       setState(() {
         _outcomeStatus = 'ERROR';
         _outcomeText = e.toString();

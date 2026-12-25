@@ -5,6 +5,8 @@ import '../../../data/repositories/gym_repository.dart';
 import '../../../domain/models.dart';
 import '../../core/formatters.dart';
 import '../../core/theme.dart';
+import '../../core/confirm_payment.dart';
+import '../../../data/repositories/demo_repository.dart';
 import '../../core/widgets.dart';
 
 class MemberPassView extends StatefulWidget {
@@ -16,6 +18,8 @@ class MemberPassView extends StatefulWidget {
 }
 
 class _MemberPassViewState extends State<MemberPassView> {
+  final _scroll=ScrollController();
+  @override void dispose(){_scroll.dispose();super.dispose();}
   MemberPassData? _data;
   bool _loading = true;
   String? _error;
@@ -124,6 +128,8 @@ class _MemberPassViewState extends State<MemberPassView> {
     }
 
     final data = _data!;
+    final repo=widget.repository;
+    final demo=repo is DemoRepository;
     final pass = data.pass;
     final isPaused = pass.state == PassState.paused;
     final isGrace = pass.state == PassState.grace;
@@ -134,6 +140,7 @@ class _MemberPassViewState extends State<MemberPassView> {
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
+        controller:_scroll,
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
         children: [
           if (_toast != null) ...[
@@ -154,7 +161,7 @@ class _MemberPassViewState extends State<MemberPassView> {
             ),
             const SizedBox(height: 12),
           ],
-          if (hasDues || !pass.canEnter || isGrace) ...[
+          if (hasDues || (!isPaused && (demo||!pass.canEnter||isGrace||pass.isExpiringSoon))) ...[
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(16),
@@ -164,10 +171,10 @@ class _MemberPassViewState extends State<MemberPassView> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
+                        Expanded(child:Text(
                           hasDues ? 'Pending dues' : 'Renew membership',
                           style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
-                        ),
+                        )),
                         Text(
                           formatINR(actionAmountPaise),
                           style: monoStyle(size: 16, color: AppColors.ink, weight: FontWeight.w600),
@@ -176,17 +183,27 @@ class _MemberPassViewState extends State<MemberPassView> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      hasDues
+                      demo ? 'This demo saves a receipt on this device. No money will move.' : hasDues
                           ? 'Pay directly to ${data.gymName} via UPI, then confirm at reception.'
                           : 'Direct UPI goes straight to ${data.upiId.isNotEmpty ? data.upiId : data.gymName} with zero gateway fee.',
                       style: const TextStyle(fontSize: 13, color: AppColors.inkSecondary),
                     ),
                     const SizedBox(height: 14),
                     FilledButton.icon(
-                      onPressed: () => _openUpi(data.upiRenewLink),
+                      onPressed: !demo ? ()=> _openUpi(data.upiRenewLink) : ()async{
+                        final choice=await reviewPayment(context,title:hasDues?'Pay balance':'Renew membership',member:data.fullName,demo:true,amount:actionAmountPaise,checkout:true);
+                        if(choice==null||!mounted)return;
+                        try{
+                          final result=await repo.checkout(choice.paise);
+                          if(!mounted)return;
+                          await _load();
+                          if(_scroll.hasClients)_scroll.jumpTo(0);
+                          if(mounted)_showToast('${hasDues?"Dues cleared":"Membership renewed"} • Receipt #${result['receiptNumber']}');
+                        }catch(e){if(mounted)_showToast(e.toString(),isError:true);}
+                      },
                       icon: const Icon(Icons.account_balance_wallet_outlined, size: 18),
                       label: Text(
-                        hasDues
+                        demo ? (hasDues?'Pay balance • Demo':'Renew pass • Demo') : hasDues
                             ? 'Pay ${formatINR(data.duePaise)} via UPI'
                             : 'Renew ${formatINR(data.renewAmountPaise)} via UPI',
                       ),
@@ -196,6 +213,10 @@ class _MemberPassViewState extends State<MemberPassView> {
               ),
             ),
             const SizedBox(height: 12),
+          ],
+          if(demo&&repo.inbox.isNotEmpty)...[
+            Card(child:ExpansionTile(leading:const Icon(Icons.mark_chat_unread_outlined),title:Text('Demo inbox (${repo.inbox.length})'),children:[for(final body in repo.inbox)ListTile(title:Text(body,style:const TextStyle(fontSize:14)))])),
+            const SizedBox(height:12)
           ],
           _AttendanceCard(data: data),
           if (data.ptPackage != null) ...[
@@ -249,7 +270,7 @@ class _PassCard extends StatelessWidget {
       lockSubtitle = 'Speak to reception to activate your membership pass.';
     } else {
       lockTitle = 'QR pass locked';
-      lockSubtitle = 'Membership expired. Renew via UPI or at reception to unlock entry.';
+      lockSubtitle = 'Membership expired. Renew to unlock entry.';
     }
 
     return Container(
@@ -271,7 +292,7 @@ class _PassCard extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
+                    Expanded(child:Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         BrandMark(dark: !isPaused),
@@ -284,7 +305,7 @@ class _PassCard extends StatelessWidget {
                           ),
                         ),
                       ],
-                    ),
+                    )),
                     StatusDotLabel(
                       state: data.pass.state,
                       label: data.pass.label,
@@ -358,14 +379,14 @@ class _PassCard extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
+                    Expanded(child:Text(
                       data.visitedToday ? 'Checked in today' : 'Not checked in today',
                       style: TextStyle(
                         fontSize: 12,
                         color: data.visitedToday ? AppColors.active : muted,
                         fontWeight: data.visitedToday ? FontWeight.w500 : FontWeight.w400,
                       ),
-                    ),
+                    )),
                     Text(
                       data.lastVisitDate != null ? 'Last ${formatDateShort(data.lastVisitDate)}' : 'No visits yet',
                       style: monoStyle(size: 11, color: muted),
@@ -396,7 +417,7 @@ class _AttendanceCard extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text('Attendance this month', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
+                const Expanded(child:Text('Attendance this month', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500))),
                 Text(
                   '${data.visitsThisMonth} days',
                   style: monoStyle(size: 12, color: AppColors.accent, weight: FontWeight.w600),

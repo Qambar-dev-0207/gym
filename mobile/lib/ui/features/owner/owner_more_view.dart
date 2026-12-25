@@ -92,7 +92,7 @@ class OwnerMoreView extends StatelessWidget {
                 OutlinedButton.icon(
                   onPressed: auth.busy ? null : () => auth.logout(),
                   icon: const Icon(Icons.logout, size: 18),
-                  label: const Text('Sign out'),
+                  label: Text(auth.demo?'Switch role':'Sign out'),
                 ),
               ],
             ),

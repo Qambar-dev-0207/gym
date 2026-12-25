@@ -117,7 +117,14 @@ class _LoginViewState extends State<LoginView> {
                                     FilledButton(
                                       style: FilledButton.styleFrom(minimumSize: const Size(72, 44)),
                                       onPressed: () async {
-                                        await widget.auth.setApiBaseUrl(_urlCtrl.text);
+                                        try {
+                                          await widget.auth.setApiBaseUrl(_urlCtrl.text);
+                                        } catch (error) {
+                                          if (context.mounted) {
+                                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+                                          }
+                                          return;
+                                        }
                                         if (context.mounted) {
                                           ScaffoldMessenger.of(context).showSnackBar(
                                             const SnackBar(content: Text('Server URL saved')),

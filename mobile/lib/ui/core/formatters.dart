@@ -3,7 +3,7 @@ import 'package:intl/intl.dart';
 final _inrFmt = NumberFormat.decimalPattern('en_IN');
 
 String formatINR(int paise) {
-  final rupees = (paise.abs() / 100).round();
+  final rupees = paise.abs() / 100;
   final s = '₹${_inrFmt.format(rupees)}';
   return paise < 0 ? '-$s' : s;
 }
@@ -21,6 +21,7 @@ String formatDateShort(String? isoDate, {bool includeYear = false}) {
 }
 
 String methodLabel(String method) => switch (method) {
+      'DEMO' => 'Demo checkout',
       'DIRECT_UPI' => 'Direct UPI',
       'CASH' => 'Cash',
       'AUTOPAY_SIM' => 'AutoPay (sim)',

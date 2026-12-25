@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'data/repositories/gym_repository.dart';
+import 'data/repositories/demo_repository.dart';
+import 'ui/features/auth/demo_home.dart';
 import 'data/services/api_client.dart';
 import 'data/services/token_store.dart';
 import 'domain/models.dart';
@@ -21,7 +23,7 @@ void main() {
   WidgetsFlutterBinding.ensureInitialized();
   final tokenStore = TokenStore();
   final apiClient = ApiClient(tokenStore: tokenStore);
-  final repository = GymRepository(apiClient: apiClient, tokenStore: tokenStore);
+  final GymRepository repository = const bool.fromEnvironment('PITCH_DEMO') ? DemoRepository() : GymRepository(apiClient: apiClient, tokenStore: tokenStore);
   final auth = AuthViewModel(repository: repository)..bootstrap();
   runApp(GymLkoApp(auth: auth, repository: repository));
 }
@@ -99,9 +101,12 @@ GoRouter buildAppRouter({
       ),
       GoRoute(
         path: '/login',
-        builder: (context, state) => LoginView(auth: auth),
+        builder: (context, state) => repository is DemoRepository ? DemoHome(auth:auth, repo:repository) : LoginView(auth: auth),
       ),
-      StatefulShellRoute.indexedStack(
+      StatefulShellRoute(
+        // Reopen the active view so that changed balances are current and a
+        // camera on the previous tab does not keep reading passes.
+        navigatorContainerBuilder: (context,shell,children)=>children[shell.currentIndex],
         builder: (context, state, shell) => _RoleShellScaffold(
           auth: auth,
           navigationShell: shell,
@@ -164,7 +169,10 @@ GoRouter buildAppRouter({
           body: FollowUpsView(repository: repository),
         ),
       ),
-      StatefulShellRoute.indexedStack(
+      StatefulShellRoute(
+        // Reopen the active view so that changed balances are current and a
+        // camera on the previous tab does not keep reading passes.
+        navigatorContainerBuilder: (context,shell,children)=>children[shell.currentIndex],
         builder: (context, state, shell) => _RoleShellScaffold(
           auth: auth,
           navigationShell: shell,
@@ -239,7 +247,7 @@ PreferredSizeWidget _buildRoleAppBar(AuthViewModel auth) {
                 overflow: TextOverflow.ellipsis,
               ),
               Text(
-                user != null ? '${user.role.label} · ${user.name}' : '',
+                user != null ? '${auth.demo ? 'Demo  /  ' : ''}${user.role.label} · ${user.name}' : '',
                 style: const TextStyle(fontSize: 11, color: AppColors.inkMuted),
                 overflow: TextOverflow.ellipsis,
               ),
@@ -250,9 +258,9 @@ PreferredSizeWidget _buildRoleAppBar(AuthViewModel auth) {
     ),
     actions: [
       IconButton(
-        tooltip: 'Sign out',
+        tooltip: auth.demo ? 'Switch role' : 'Sign out',
         onPressed: auth.busy ? null : () => auth.logout(),
-        icon: const Icon(Icons.logout, size: 20, color: AppColors.inkSecondary),
+        icon: Icon(auth.demo ? Icons.switch_account_outlined : Icons.logout, size: 20, color: AppColors.inkSecondary),
       ),
     ],
   );

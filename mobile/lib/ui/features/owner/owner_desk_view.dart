@@ -3,6 +3,8 @@ import '../../../data/repositories/gym_repository.dart';
 import '../../../domain/models.dart';
 import '../../core/formatters.dart';
 import '../../core/theme.dart';
+import '../../core/confirm_payment.dart';
+import '../../../data/repositories/demo_repository.dart';
 import '../../core/widgets.dart';
 
 class OwnerDeskView extends StatefulWidget {
@@ -41,6 +43,7 @@ class _OwnerDeskViewState extends State<OwnerDeskView> {
   }
 
   void _showToast(String msg, {bool err = false, bool warn = false}) {
+    if(!mounted)return;
     setState(() {
       _toast = msg;
       _toastErr = err;
@@ -56,6 +59,8 @@ class _OwnerDeskViewState extends State<OwnerDeskView> {
         'EXPIRING' => m.pass.isExpiringSoon,
         'GRACE' => m.pass.state == PassState.grace,
         'DUES' => m.duePaise > 0,
+        'VISITS' => m.visitedToday,
+        'PAUSED' => m.pass.state==PassState.paused,
         'EXPIRED' => m.pass.state == PassState.expired || m.pass.state == PassState.noTerm,
         _ => true,
       };
@@ -77,7 +82,8 @@ class _OwnerDeskViewState extends State<OwnerDeskView> {
         staff: snap.staff,
         repository: widget.repository,
         onDone: (msg, {bool err = false, bool warn = false}) async {
-          Navigator.pop(ctx);
+          if(ctx.mounted) Navigator.pop(ctx);
+          if(!mounted)return;
           _showToast(msg, err: err, warn: warn);
           await _load();
         },
@@ -92,7 +98,9 @@ class _OwnerDeskViewState extends State<OwnerDeskView> {
     final paidCtrl = TextEditingController(
       text: snap.plans.isNotEmpty ? '${(snap.plans.first.pricePaise / 100).round()}' : '1500',
     );
-    String method = 'DIRECT_UPI';
+    String method = 'CASH';
+    bool saving=false;
+    String? formError;
 
     showModalBottomSheet<void>(
       context: context,
@@ -119,7 +127,7 @@ class _OwnerDeskViewState extends State<OwnerDeskView> {
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
-                  value: planId,
+                  initialValue: planId, isExpanded:true,
                   decoration: const InputDecoration(labelText: 'Plan'),
                   items: snap.plans
                       .map((p) => DropdownMenuItem(value: p.id, child: Text('${p.name} — ${formatINR(p.pricePaise)}')))
@@ -145,7 +153,7 @@ class _OwnerDeskViewState extends State<OwnerDeskView> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: DropdownButtonFormField<String>(
-                        value: method,
+                        initialValue: method, isExpanded:true,
                         decoration: const InputDecoration(labelText: 'Method'),
                         items: const [
                           DropdownMenuItem(value: 'DIRECT_UPI', child: Text('Direct UPI')),
@@ -157,25 +165,34 @@ class _OwnerDeskViewState extends State<OwnerDeskView> {
                   ],
                 ),
                 const SizedBox(height: 16),
+                if(formError!=null)FeedbackBanner(message:formError!,isError:true),
                 FilledButton(
-                  onPressed: () async {
+                  onPressed: saving?null:() async {
+                    final paid=double.tryParse(paidCtrl.text);
+                    final price=snap.plans.where((p)=>p.id==planId).firstOrNull?.pricePaise??150000;
+                    if(paid==null||!paid.isFinite||paid<0||paid*100>price||!RegExp(r'^[0-9]+(\.[0-9]{1,2})?$').hasMatch(paidCtrl.text)){
+                      setSheet(()=>formError='Enter a payment from ₹0 to ${formatINR(price)}.');
+                      return;
+                    }
+                    setSheet(()=>saving=true);
                     try {
                       await widget.repository.addMember(
                         fullName: nameCtrl.text.trim(),
                         phone: phoneCtrl.text.trim(),
                         planId: planId,
-                        paidNowRupees: double.tryParse(paidCtrl.text) ?? 0,
+                        paidNowRupees: paid,
                         method: method,
                       );
                       if (ctx.mounted) Navigator.pop(ctx);
-                      _showToast('Added ${nameCtrl.text.trim()}');
+                      if(!mounted)return;
+                      setState((){_filter='ALL';_query='';});
+                      _showToast('Added ${nameCtrl.text.trim()}${widget.repository is DemoRepository ? ' • Switch to Member to open this pass.' : ''}');
                       await _load();
                     } catch (e) {
-                      if (ctx.mounted) Navigator.pop(ctx);
-                      _showToast(e.toString(), err: true);
+                      if(ctx.mounted)setSheet((){saving=false;formError=e.toString();});
                     }
                   },
-                  child: const Text('Save member'),
+                  child: Text(saving?'Saving…':'Save member & receipt'),
                 ),
               ],
             ),
@@ -215,6 +232,8 @@ class _OwnerDeskViewState extends State<OwnerDeskView> {
       ('GRACE', 'Grace', snap.grace),
       ('DUES', 'Dues', snap.duesCount),
       ('EXPIRED', 'Expired', snap.expired),
+      ('PAUSED','Paused',snap.members.where((m)=>m.pass.state==PassState.paused).length),
+      ('VISITS','Visits',snap.visitsToday),
     ];
 
     return RefreshIndicator(
@@ -284,7 +303,7 @@ class _OwnerDeskViewState extends State<OwnerDeskView> {
                       child: StatTile(
                         label: 'Pending dues',
                         value: formatINR(snap.duesTotalPaise),
-                        meta: '${snap.duesCount} bills',
+                        meta: '${snap.duesCount} members',
                         selected: _filter == 'DUES',
                         onTap: () => setState(() => _filter = _filter == 'DUES' ? 'ALL' : 'DUES'),
                       ),
@@ -295,8 +314,8 @@ class _OwnerDeskViewState extends State<OwnerDeskView> {
                         label: 'Visits today',
                         value: '${snap.visitsToday}',
                         meta: '${snap.expired} expired',
-                        selected: false,
-                        onTap: null,
+                        selected: _filter=='VISITS',
+                        onTap: ()=>setState(()=>_filter=_filter=='VISITS'?'ALL':'VISITS'),
                       ),
                     ),
                   ],
@@ -426,7 +445,7 @@ class _OwnerDeskViewState extends State<OwnerDeskView> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text('Collected today', style: TextStyle(fontSize: 14, color: AppColors.inkSecondary)),
+                      const Expanded(child:Text('Collected today', style: TextStyle(fontSize: 14, color: AppColors.inkSecondary))),
                       Text(
                         formatINR(snap.collectedTodayPaise),
                         style: monoStyle(size: 20, color: AppColors.ink, weight: FontWeight.w500),
@@ -442,7 +461,7 @@ class _OwnerDeskViewState extends State<OwnerDeskView> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('#${r.receiptNumber} · ${r.memberName}', style: const TextStyle(fontSize: 13)),
+                          Expanded(child:Text('#${r.receiptNumber} · ${r.memberName} • ${methodLabel(r.method)}', style: const TextStyle(fontSize: 13))),
                           Text(formatINR(r.amountPaise), style: monoStyle(size: 13, color: AppColors.ink)),
                         ],
                       ),
@@ -546,13 +565,15 @@ class _OwnerMemberSheet extends StatelessWidget {
               const SizedBox(height: 8),
               OutlinedButton.icon(
                 onPressed: () async {
-                  final p = plans.first;
+                  final choice=await reviewPayment(context,title:'Renew membership',member:member.fullName,demo:repository is DemoRepository,plans:plans);
+                  if(choice==null||!context.mounted)return;
+                  final p=choice.plan!;
                   try {
                     final res = await repository.renewMember(
                       memberId: member.id,
                       planId: p.id,
                       paidNowRupees: p.pricePaise / 100,
-                      method: 'DIRECT_UPI',
+                      method: choice.method,
                     );
                     await onDone('Renewed (#${res['receiptNumber']}), ends ${formatDateShort(res['endDate'] as String?)}');
                   } catch (e) {
@@ -560,10 +581,10 @@ class _OwnerMemberSheet extends StatelessWidget {
                   }
                 },
                 icon: const Icon(Icons.credit_card, size: 16),
-                label: Text('Renew ${plans.first.name} (${formatINR(plans.first.pricePaise)})'),
+                label: const Text('Renew membership'),
               ),
             ],
-            if (member.duePaise > 0 && member.openBills.isNotEmpty) ...[
+            for(final b in member.openBills.where((b)=>b.remainingPaise>0)) ...[
               const SizedBox(height: 8),
               OutlinedButton(
                 style: OutlinedButton.styleFrom(
@@ -572,20 +593,21 @@ class _OwnerMemberSheet extends StatelessWidget {
                   foregroundColor: AppColors.graceText,
                 ),
                 onPressed: () async {
-                  final b = member.openBills.first;
+                  final choice=await reviewPayment(context,title:'Settle bill',member:'${member.fullName} • ${b.description}',demo:repository is DemoRepository,amount:b.remainingPaise);
+                  if(choice==null||!context.mounted)return;
                   try {
                     final res = await repository.settleDue(
                       memberId: member.id,
                       billId: b.id,
                       amountRupees: b.remainingPaise / 100,
-                      method: 'DIRECT_UPI',
+                      method: choice.method,
                     );
                     await onDone('Dues settled (#${res['receiptNumber']}), plan dates unchanged');
                   } catch (e) {
                     await onDone(e.toString(), err: true);
                   }
                 },
-                child: Text('Settle dues (${formatINR(member.duePaise)})'),
+                child: Text('Settle ${formatINR(b.remainingPaise)} • ${b.description}'),
               ),
             ],
             if (member.pass.state == PassState.expired || member.pass.state == PassState.grace) ...[
@@ -596,7 +618,7 @@ class _OwnerMemberSheet extends StatelessWidget {
                     final res = await repository.grantGraceOverride(
                       memberId: member.id,
                       days: 3,
-                      reason: 'UPI delay, approved by owner',
+                      reason: 'Owner approved a three-day extension',
                     );
                     await onDone('Grace extended through ${formatDateShort(res['newDeadline'] as String?)}', warn: true);
                   } catch (e) {
@@ -613,15 +635,18 @@ class _OwnerMemberSheet extends StatelessWidget {
                 Expanded(
                   child: OutlinedButton(
                     onPressed: () async {
+                      final choice=await reviewPayment(context,title:'Assign PT pack',member:member.fullName,demo:repository is DemoRepository,pt:true,trainers:staff.where((s)=>s.role=='TRAINER'&&s.isActive).toList());
+                      if(choice==null||!context.mounted)return;
                       try {
                         await repository.assignPtPack(
                           memberId: member.id,
-                          packName: 'PT, 12 sessions',
-                          totalSessions: 12,
-                          priceRupees: 6000,
-                          trainerId: staff.where((s) => s.role == 'TRAINER').firstOrNull?.id,
+                          packName: 'PT • ${choice.sessions} sessions',
+                          totalSessions: choice.sessions,
+                          priceRupees: choice.paise/100,
+                          trainerId:choice.trainerId,
+                          method:choice.method,
                         );
-                        await onDone('Assigned 12-session PT pack to ${member.fullName}');
+                        await onDone('Assigned ${choice.sessions}-session PT pack to ${member.fullName}');
                       } catch (e) {
                         await onDone(e.toString(), err: true);
                       }

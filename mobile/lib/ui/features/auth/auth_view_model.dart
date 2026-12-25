@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import '../../../data/repositories/gym_repository.dart';
+import '../../../data/repositories/demo_repository.dart';
 import '../../../domain/models.dart';
 
 class AuthViewModel extends ChangeNotifier {
@@ -19,6 +20,7 @@ class AuthViewModel extends ChangeNotifier {
   String? _error;
   String? get error => _error;
 
+  bool get demo=>_repo is DemoRepository;
   String get apiBaseUrl => _repo.baseUrl;
 
   Future<void> bootstrap() async {
@@ -27,7 +29,8 @@ class AuthViewModel extends ChangeNotifier {
     try {
       await _repo.init();
       _user = await _repo.restoreSession();
-    } catch (_) {
+    } catch (e) {
+      _error=e.toString();
       _user = null;
     } finally {
       _initializing = false;

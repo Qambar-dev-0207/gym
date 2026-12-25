@@ -4,6 +4,7 @@ import '../../../data/repositories/gym_repository.dart';
 import '../../../domain/models.dart';
 import '../../core/formatters.dart';
 import '../../core/theme.dart';
+import '../../../data/repositories/demo_repository.dart';
 import '../../core/widgets.dart';
 
 class FollowUpsView extends StatefulWidget {
@@ -35,6 +36,24 @@ class _FollowUpsViewState extends State<FollowUpsView> {
     }
   }
 
+  Future<void> _offer(DemoRepository demo) async {
+    var draft='';
+    final message=await showDialog<String>(context:context,builder:(c)=>AlertDialog(
+      title:const Text('Gym offer'),
+      content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+        Text('Only ${demo.offerAudience} opted-in members. One demo offer per person per day.'),
+        const SizedBox(height:12),
+        TextField(autofocus:true,maxLength:160,maxLines:3,onChanged:(v)=>draft=v,decoration:const InputDecoration(hintText:'Bring a friend this Saturday for a free visit.'))
+      ])),
+      actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(c,draft),child:const Text('Add to demo inboxes'))]));
+    if(message==null||!mounted)return;
+    try{
+      final count=await demo.offer(message);
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(count==0?'No eligible members left today.':'Added to $count demo inboxes.')));
+    }catch(e){
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));
+    }
+  }
   String _msg(String purpose, MemberRecord m, String gymName) {
     final first = m.fullName.split(' ').first;
     final hi = _lang == 'hi' || (_lang == 'auto' && m.preferredLang == 'hi');
@@ -60,6 +79,8 @@ class _FollowUpsViewState extends State<FollowUpsView> {
   @override
   Widget build(BuildContext context) {
     final snap = _snapshot;
+    final repo=widget.repository;
+    final demo=repo is DemoRepository;
     final queue = <({MemberRecord m, String purpose, String title, bool suppressed})>[];
     if (snap != null) {
       for (final m in snap.members) {
@@ -83,9 +104,13 @@ class _FollowUpsViewState extends State<FollowUpsView> {
         children: [
           Text('Follow-ups', style: Theme.of(context).textTheme.headlineMedium),
           const SizedBox(height: 4),
-          const Text('Pre-filled WhatsApp messages opened on your phone', style: TextStyle(fontSize: 13, color: AppColors.inkMuted)),
+          Text(demo?'Preview WhatsApp reminders in the member’s demo inbox. No messages leave this phone.':'Pre-filled WhatsApp messages opened on your phone', style: const TextStyle(fontSize: 13, color: AppColors.inkMuted)),
           const SizedBox(height: 12),
-          SegmentedButton<String>(
+          if(demo&&repo.isOwner)...[
+            OutlinedButton.icon(onPressed:()=>_offer(repo),icon:const Icon(Icons.campaign_outlined),label:const Text('Create gym offer')),
+            const SizedBox(height:10)
+          ],
+          SegmentedButton<String>(showSelectedIcon:false,
             segments: const [
               ButtonSegment(value: 'auto', label: Text('Default')),
               ButtonSegment(value: 'hi', label: Text('Hinglish')),
@@ -131,18 +156,20 @@ class _FollowUpsViewState extends State<FollowUpsView> {
                               ? FilledButton.styleFrom(backgroundColor: AppColors.activeBg, foregroundColor: AppColors.activeText)
                               : null,
                           onPressed: () async {
+                            try {
                             final body = _msg(q.purpose, q.m, snap.gymName);
                             final uri = Uri.parse(buildWaMeUrl(q.m.phone, body));
-                            await launchUrl(uri, mode: LaunchMode.externalApplication);
+                            if(!demo && !await launchUrl(uri, mode: LaunchMode.externalApplication))throw 'Could not open WhatsApp.';
                             await widget.repository.logWhatsAppMessage(
                               memberId: q.m.id,
                               purpose: q.purpose,
                               body: body,
                             );
                             if (mounted) setState(() => _sent.add('${q.m.id}-${q.purpose}'));
+                            }catch(e){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));}
                           },
                           icon: Icon(_sent.contains('${q.m.id}-${q.purpose}') ? Icons.check : Icons.chat_bubble_outline, size: 16),
-                          label: Text(_sent.contains('${q.m.id}-${q.purpose}') ? 'Opened and logged' : 'WhatsApp'),
+                          label: Text(_sent.contains('${q.m.id}-${q.purpose}') ? (demo?'Added to inbox':'Opened and logged') : (demo?'Add to demo inbox':'WhatsApp')),
                         ),
                       ],
                     ],

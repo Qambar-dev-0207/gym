@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+
 import '../../domain/models.dart';
 
 /// Neutral light graphite ramp + single forest green accent (#00654f).
@@ -55,7 +55,7 @@ abstract final class AppColors {
 }
 
 ThemeData buildAppTheme() {
-  final baseText = GoogleFonts.interTextTheme();
+  final baseText = ThemeData.light().textTheme;
   return ThemeData(
     useMaterial3: true,
     scaffoldBackgroundColor: AppColors.bg,
@@ -148,7 +148,7 @@ ThemeData buildAppTheme() {
       style: FilledButton.styleFrom(
         backgroundColor: AppColors.accent,
         foregroundColor: Colors.white,
-        minimumSize: const Size.fromHeight(44),
+        minimumSize: const Size(0,44),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
       ),
@@ -157,7 +157,7 @@ ThemeData buildAppTheme() {
       style: OutlinedButton.styleFrom(
         foregroundColor: AppColors.ink,
         side: const BorderSide(color: AppColors.borderStrong),
-        minimumSize: const Size.fromHeight(44),
+        minimumSize: const Size(0,44),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
       ),
@@ -175,7 +175,7 @@ ThemeData buildAppTheme() {
 }
 
 TextStyle monoStyle({double size = 12, Color color = AppColors.inkMuted, FontWeight weight = FontWeight.w400}) {
-  return GoogleFonts.jetBrainsMono(
+  return TextStyle(fontFamily:'monospace',
     fontSize: size,
     color: color,
     fontWeight: weight,

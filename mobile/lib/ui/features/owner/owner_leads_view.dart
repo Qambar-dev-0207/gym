@@ -4,6 +4,8 @@ import '../../../data/repositories/gym_repository.dart';
 import '../../../domain/models.dart';
 import '../../core/formatters.dart';
 import '../../core/theme.dart';
+import '../../core/confirm_payment.dart';
+import '../../../data/repositories/demo_repository.dart';
 import '../../core/widgets.dart';
 
 class OwnerLeadsView extends StatefulWidget {
@@ -63,7 +65,7 @@ class _OwnerLeadsViewState extends State<OwnerLeadsView> {
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
       builder: (ctx) => Padding(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-        child: Column(
+        child: SingleChildScrollView(child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -105,6 +107,10 @@ class _OwnerLeadsViewState extends State<OwnerLeadsView> {
               OutlinedButton.icon(
                 onPressed: () async {
                   final text = 'Hi ${lead.fullName.split(' ').first}, thanks for checking out ${widget.gymName}. Let us know when you want to drop in for a trial.';
+                  if(widget.repository is DemoRepository){
+                    await showDialog<void>(context:ctx,builder:(c)=>AlertDialog(title:const Text('WhatsApp preview'),content:Text(text),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('Close'))]));
+                    return;
+                  }
                   final uri = Uri.parse(buildWaMeUrl(lead.phone, text));
                   await launchUrl(uri, mode: LaunchMode.externalApplication);
                 },
@@ -115,13 +121,15 @@ class _OwnerLeadsViewState extends State<OwnerLeadsView> {
                 const SizedBox(height: 8),
                 FilledButton(
                   onPressed: () async {
-                    final p = _plans.first;
+                    final choice=await reviewPayment(ctx,title:'Convert to member',member:lead.fullName,demo:widget.repository is DemoRepository,plans:_plans);
+                    if(choice==null||!ctx.mounted)return;
+                    final p=choice.plan!;
                     try {
                       await widget.repository.convertLead(
                         leadId: lead.id,
                         planId: p.id,
                         paidNowRupees: p.pricePaise / 100,
-                        method: 'DIRECT_UPI',
+                        method: choice.method,
                       );
                       if (ctx.mounted) Navigator.pop(ctx);
                       setState(() {
@@ -137,17 +145,15 @@ class _OwnerLeadsViewState extends State<OwnerLeadsView> {
                       });
                     }
                   },
-                  child: Text('Convert (${pLabel(_plans.first)})'),
+                  child: const Text('Convert to member'),
                 ),
               ],
             ],
           ],
-        ),
+        )),
       ),
     );
   }
-
-  String pLabel(GymPlan p) => '${p.name}, ${formatINR(p.pricePaise)}';
 
   void _openAddLead() {
     final nameCtrl = TextEditingController();
@@ -184,7 +190,7 @@ class _OwnerLeadsViewState extends State<OwnerLeadsView> {
                   children: [
                     Expanded(
                       child: DropdownButtonFormField<String>(
-                        value: source,
+                        initialValue: source, isExpanded:true,
                         decoration: const InputDecoration(labelText: 'Source'),
                         items: const [
                           DropdownMenuItem(value: 'WALK_IN', child: Text('Walk-in')),
@@ -199,7 +205,7 @@ class _OwnerLeadsViewState extends State<OwnerLeadsView> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: DropdownButtonFormField<String>(
-                        value: interest,
+                        initialValue: interest, isExpanded:true,
                         decoration: const InputDecoration(labelText: 'Interest'),
                         items: const [
                           DropdownMenuItem(value: 'GYM', child: Text('Gym')),
