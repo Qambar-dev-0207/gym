@@ -3,8 +3,9 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 model Gym {
@@ -31,6 +32,7 @@ model Gym {
   dietPlans   DietPlan[]
   auditLogs   AuditLog[]
   messageLogs MessageLog[]
+  leads       Lead[]
 }
 
 model User {
@@ -56,6 +58,7 @@ model User {
   dietPlans       DietPlan[]
   auditLogs       AuditLog[]
   messagesSent    MessageLog[]
+  leadsAssigned   Lead[]
 
   @@unique([gymId, phone])
   @@index([gymId, role])
@@ -120,6 +123,7 @@ model Member {
   dietPlans       DietPlan[]
   auditLogs       AuditLog[]
   messageLogs     MessageLog[]
+  convertedLead   Lead?            @relation("LeadConvertedMember")
 
   @@unique([gymId, phone])
   @@index([gymId, phoneLast4])
@@ -311,4 +315,30 @@ model MessageLog {
 
   @@index([gymId, createdAt])
   @@index([gymId, memberId])
+}
+
+model Lead {
+  id                String   @id @default(cuid())
+  gymId             String
+  fullName          String
+  phone             String
+  source            String   @default("WALK_IN") // WALK_IN | INSTAGRAM | REFERRAL | GOOGLE | WHATSAPP
+  status            String   @default("NEW")     // NEW | TRIAL_BOOKED | TRIAL_DONE | FOLLOW_UP | CONVERTED | LOST
+  interest          String   @default("GYM")     // GYM | PT | COUPLE | OTHER
+  trialDate         String?  // YYYY-MM-DD (IST)
+  nextFollowUpDate  String?  // YYYY-MM-DD (IST)
+  lostReason        String?
+  notes             String?
+  assignedToUserId  String?
+  convertedMemberId String?  @unique
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  gym             Gym     @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  assignedTo      User?   @relation(fields: [assignedToUserId], references: [id], onDelete: SetNull)
+  convertedMember Member? @relation("LeadConvertedMember", fields: [convertedMemberId], references: [id], onDelete: SetNull)
+
+  @@unique([gymId, phone])
+  @@index([gymId, status])
+  @@index([gymId, nextFollowUpDate])
 }

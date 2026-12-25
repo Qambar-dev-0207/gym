@@ -11,6 +11,7 @@ async function main() {
   const pw = (s: string) => bcrypt.hashSync(s, 10);
 
   // Clean existing demo data idempotently
+  await prisma.lead.deleteMany();
   await prisma.messageLog.deleteMany();
   await prisma.auditLog.deleteMany();
   await prisma.dietPlan.deleteMany();
@@ -352,6 +353,170 @@ async function main() {
       action: "PAUSE",
       reason: "Seeded hold for Riya Gupta (work travel)",
     },
+  });
+
+  // Historical superseded terms + renewal receipts over past 8 weeks (for Monday Recovery Report & trend chart)
+  const northMembers = await prisma.member.findMany({ where: { gymId: north.id }, orderBy: { fullName: "asc" } });
+  const histByIdx: Array<{ memberIdx: number; prevEndOff: number; renewPayOff: number; method: "DIRECT_UPI" | "CASH"; amount: number; kind: "RENEWAL" | "PT_PACK" }> = [
+    { memberIdx: 0, prevEndOff: -27, renewPayOff: -26, method: "DIRECT_UPI", amount: 150000, kind: "RENEWAL" },
+    { memberIdx: 0, prevEndOff: -55, renewPayOff: -53, method: "CASH", amount: 150000, kind: "RENEWAL" },
+    { memberIdx: 1, prevEndOff: -11, renewPayOff: -10, method: "DIRECT_UPI", amount: 150000, kind: "RENEWAL" },
+    { memberIdx: 1, prevEndOff: -42, renewPayOff: -40, method: "DIRECT_UPI", amount: 150000, kind: "RENEWAL" },
+    { memberIdx: 3, prevEndOff: -14, renewPayOff: -13, method: "CASH", amount: 150000, kind: "RENEWAL" },
+    { memberIdx: 4, prevEndOff: -12, renewPayOff: -11, method: "DIRECT_UPI", amount: 150000, kind: "RENEWAL" },
+    { memberIdx: 4, prevEndOff: -46, renewPayOff: -44, method: "DIRECT_UPI", amount: 150000, kind: "RENEWAL" },
+    { memberIdx: 6, prevEndOff: -15, renewPayOff: -14, method: "DIRECT_UPI", amount: 150000, kind: "RENEWAL" },
+    { memberIdx: 6, prevEndOff: -20, renewPayOff: -20, method: "DIRECT_UPI", amount: 600000, kind: "PT_PACK" },
+    { memberIdx: 7, prevEndOff: -19, renewPayOff: -18, method: "CASH", amount: 150000, kind: "RENEWAL" },
+    { memberIdx: 7, prevEndOff: -50, renewPayOff: -48, method: "CASH", amount: 150000, kind: "RENEWAL" },
+    { memberIdx: 5, prevEndOff: -32, renewPayOff: -31, method: "DIRECT_UPI", amount: 150000, kind: "RENEWAL" },
+    { memberIdx: 2, prevEndOff: -37, renewPayOff: -36, method: "CASH", amount: 150000, kind: "RENEWAL" },
+  ];
+  for (const h of histByIdx) {
+    const m = northMembers[h.memberIdx];
+    if (!m) continue;
+    const oldTerm =
+      h.kind === "RENEWAL"
+        ? await prisma.membershipTerm.create({
+            data: {
+              gymId: north.id,
+              memberId: m.id,
+              planNameSnapshot: "Monthly · 30 Days",
+              durationDaysSnapshot: 30,
+              pricePaiseSnapshot: h.amount,
+              startDate: addDays(today, h.prevEndOff - 29),
+              endDate: addDays(today, h.prevEndOff),
+              status: "SUPERSEDED",
+            },
+          })
+        : null;
+    receiptNo += 1;
+    await prisma.receipt.create({
+      data: {
+        gymId: north.id,
+        memberId: m.id,
+        termId: oldTerm?.id ?? null,
+        receiptNumber: receiptNo,
+        kind: h.kind,
+        method: h.method,
+        amountPaise: h.amount,
+        referenceNote: h.kind === "PT_PACK" ? "PT · 12 Sessions" : "Historical renewal",
+        recordedByUserId: owner.id,
+        localDate: addDays(today, h.renewPayOff),
+      },
+    });
+  }
+
+  // Realistic Lucknow trial & walk-in lead pipeline
+  const convertedAditi = northMembers.find((m) => m.fullName === "Aditi Verma");
+  await prisma.lead.createMany({
+    data: [
+      {
+        gymId: north.id,
+        fullName: "Nikhil Srivastava",
+        phone: "9839401101",
+        source: "INSTAGRAM",
+        status: "NEW",
+        interest: "GYM",
+        nextFollowUpDate: today,
+        notes: "DM'd asking about evening slot timing",
+        assignedToUserId: desk.id,
+      },
+      {
+        gymId: north.id,
+        fullName: "Tanvi Mishra",
+        phone: "9839401102",
+        source: "WALK_IN",
+        status: "TRIAL_BOOKED",
+        interest: "PT",
+        trialDate: today,
+        nextFollowUpDate: today,
+        notes: "Interested in female weight-loss PT",
+        assignedToUserId: trainer.id,
+      },
+      {
+        gymId: north.id,
+        fullName: "Rohan Dubey",
+        phone: "9839401103",
+        source: "REFERRAL",
+        status: "TRIAL_DONE",
+        interest: "GYM",
+        trialDate: addDays(today, -2),
+        nextFollowUpDate: addDays(today, -1), // overdue follow-up!
+        notes: "Friend of Kabir Singh — liked morning crowd",
+        assignedToUserId: owner.id,
+      },
+      {
+        gymId: north.id,
+        fullName: "Shreya Shukla",
+        phone: "9839401104",
+        source: "GOOGLE",
+        status: "FOLLOW_UP",
+        interest: "COUPLE",
+        trialDate: addDays(today, -4),
+        nextFollowUpDate: today,
+        notes: "Checking quarterly couple quote with husband",
+        assignedToUserId: owner.id,
+      },
+      {
+        gymId: north.id,
+        fullName: "Harsh Tiwari",
+        phone: "9839401105",
+        source: "WHATSAPP",
+        status: "NEW",
+        interest: "GYM",
+        nextFollowUpDate: addDays(today, 1),
+        notes: "Asked for student fee option",
+        assignedToUserId: desk.id,
+      },
+      {
+        gymId: north.id,
+        fullName: "Aarav Joshi",
+        phone: "9839401106",
+        source: "INSTAGRAM",
+        status: "TRIAL_DONE",
+        interest: "PT",
+        trialDate: addDays(today, -3),
+        nextFollowUpDate: addDays(today, -1), // overdue!
+        notes: "Asked about 12-session PT split payment",
+        assignedToUserId: owner.id,
+      },
+      {
+        gymId: north.id,
+        fullName: "Aditi Verma",
+        phone: "9839104821",
+        source: "REFERRAL",
+        status: "CONVERTED",
+        interest: "PT",
+        trialDate: addDays(today, -28),
+        convertedMemberId: convertedAditi?.id ?? null,
+        notes: "Converted to Monthly + 12 PT pack",
+        assignedToUserId: owner.id,
+      },
+      {
+        gymId: north.id,
+        fullName: "Pranav Dixit",
+        phone: "9839401108",
+        source: "WALK_IN",
+        status: "LOST",
+        interest: "GYM",
+        lostReason: "Shifted to Aliganj branch",
+        notes: "Relocated for college",
+        assignedToUserId: desk.id,
+      },
+      {
+        gymId: north.id,
+        fullName: "Kavya Rastogi",
+        phone: "9839401109",
+        source: "INSTAGRAM",
+        status: "TRIAL_BOOKED",
+        interest: "GYM",
+        trialDate: addDays(today, 1),
+        nextFollowUpDate: addDays(today, 1),
+        notes: "Morning 7 AM trial confirmed",
+        assignedToUserId: desk.id,
+      },
+    ],
   });
 
   // ---------------- GYM 2: Iron Peak Fitness (Multi-tenant isolation proof) ----------------

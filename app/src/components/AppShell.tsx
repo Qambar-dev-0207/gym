@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  BarChart3,
   Dumbbell,
   FileSpreadsheet,
   LayoutDashboard,
@@ -12,6 +13,7 @@ import {
   MessageSquare,
   ScanLine,
   Settings,
+  UserPlus,
   X,
 } from "lucide-react";
 import type { Role } from "@/lib/domain";
@@ -27,12 +29,15 @@ const NAV_BY_ROLE: Record<Role, NavItem[]> = {
   OWNER: [
     { href: "/owner", label: "Desk", shortLabel: "Desk", icon: LayoutDashboard },
     { href: "/desk", label: "Check-in", shortLabel: "Check-in", icon: ScanLine },
+    { href: "/owner/leads", label: "Leads", shortLabel: "Leads", icon: UserPlus },
+    { href: "/owner/reports", label: "Reports", shortLabel: "Reports", icon: BarChart3 },
     { href: "/owner/whatsapp", label: "Follow-ups", shortLabel: "WhatsApp", icon: MessageSquare },
     { href: "/owner/import", label: "Import and export", shortLabel: "CSV", icon: FileSpreadsheet },
     { href: "/owner/settings", label: "Settings", shortLabel: "Settings", icon: Settings },
   ],
   DESK: [
     { href: "/desk", label: "Check-in", shortLabel: "Check-in", icon: ScanLine },
+    { href: "/owner/leads", label: "Leads", shortLabel: "Leads", icon: UserPlus },
     { href: "/owner/whatsapp", label: "Follow-ups", shortLabel: "WhatsApp", icon: MessageSquare },
   ],
   TRAINER: [{ href: "/trainer", label: "Members and PT", shortLabel: "Members", icon: Dumbbell }],
@@ -73,8 +78,8 @@ export function AppShell({
   const nav = NAV_BY_ROLE[role];
   const hasBottomNav = role === "OWNER" || role === "DESK";
 
-  // Keep bottom bar to 4 clear thumb-friendly tabs max for OWNER (CSV & Settings stay in top menu too)
-  const mobileBottomNav = role === "OWNER" ? [nav[0], nav[1], nav[2], nav[4]] : nav;
+  // Keep mobile bottom bar crisp: 4 tabs for OWNER (secondary items in header menu), 3 for DESK
+  const mobileBottomNav = role === "OWNER" ? [nav[0], nav[1], nav[2], nav[3]] : nav;
 
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -229,7 +234,7 @@ export function AppShell({
             aria-label="Primary mobile navigation"
             className="no-print lg:hidden fixed inset-x-0 bottom-0 z-30 bg-white/95 backdrop-blur border-t border-[rgba(23,23,23,0.08)] pb-[env(safe-area-inset-bottom)]"
           >
-            <div className={`grid ${mobileBottomNav.length === 2 ? "grid-cols-2" : "grid-cols-4"} h-16`}>
+            <div className={`grid ${mobileBottomNav.length === 2 ? "grid-cols-2" : mobileBottomNav.length === 3 ? "grid-cols-3" : "grid-cols-4"} h-16`}>
               {mobileBottomNav.map((item) => {
                 const Icon = item.icon;
                 const active =
