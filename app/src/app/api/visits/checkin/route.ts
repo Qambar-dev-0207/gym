@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { requireApiAuth } from "@/lib/auth";
 import { formatDateShort, todayIST } from "@/lib/dates";
 import { computePassState } from "@/lib/domain";
+import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
 const checkinSchema = z.object({
   memberId: z.string().optional(),
@@ -16,6 +17,11 @@ export async function POST(req: Request) {
   const auth = await requireApiAuth(["OWNER", "DESK"]);
   if (!auth.ok) return auth.response;
   const { session } = auth;
+
+  const limit = checkRateLimit(`checkin:user:${session.userId}`, 120, 60_000);
+  if (!limit.allowed) {
+    return rateLimitResponse(limit.retryAfterSeconds, "Slow down — too many scan requests.");
+  }
 
   const body = await req.json();
   const parsed = checkinSchema.safeParse(body);

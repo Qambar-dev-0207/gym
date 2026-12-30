@@ -25,12 +25,14 @@ class AuthViewModel extends ChangeNotifier {
 
   Future<void> bootstrap() async {
     _initializing = true;
+    _error = null;
     notifyListeners();
     try {
       await _repo.init();
       _user = await _repo.restoreSession();
     } catch (e) {
-      _error=e.toString();
+      // Keep startup clean if server is temporarily unreachable on launch.
+      _error = e.toString();
       _user = null;
     } finally {
       _initializing = false;
@@ -62,6 +64,7 @@ class AuthViewModel extends ChangeNotifier {
 
   Future<void> logout() async {
     _busy = true;
+    _error = null;
     notifyListeners();
     try {
       await _repo.logout();

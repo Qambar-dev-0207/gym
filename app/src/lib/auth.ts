@@ -31,6 +31,8 @@ export interface SessionContext {
   gymId: string;
   gymName: string;
   gymSlug: string;
+  gymStatus: string;
+  gymIsPlatform: boolean;
   gymGraceDays: number;
   gymUpiId: string;
   role: Role;
@@ -105,12 +107,19 @@ export async function getSession(): Promise<SessionContext | null> {
     return null;
   }
 
+  // Suspended gyms are blocked immediately for all gym-level roles (Super-Admin keeps access).
+  if (session.user.role !== "SUPER_ADMIN" && session.user.gym.status === "SUSPENDED") {
+    return null;
+  }
+
   return {
     sessionId: session.id,
     userId: session.user.id,
     gymId: session.user.gymId,
     gymName: session.user.gym.name,
     gymSlug: session.user.gym.slug,
+    gymStatus: session.user.gym.status,
+    gymIsPlatform: session.user.gym.isPlatform,
     gymGraceDays: session.user.gym.graceDays,
     gymUpiId: session.user.gym.upiId,
     role: session.user.role as Role,
@@ -123,6 +132,8 @@ export async function getSession(): Promise<SessionContext | null> {
 
 export function roleHomePath(role: Role): string {
   switch (role) {
+    case "SUPER_ADMIN":
+      return "/admin";
     case "OWNER":
       return "/owner";
     case "DESK":
@@ -164,4 +175,33 @@ export async function nextReceiptNumber(tx: Parameters<Parameters<typeof prisma.
     select: { receiptNumber: true },
   });
   return (last?.receiptNumber ?? 100) + 1;
+}
+
+export async function createAuthToken(params: {
+  tx?: Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
+  userId: string;
+  gymId: string;
+  type: "INVITE" | "RESET";
+  createdByUserId?: string;
+}): Promise<{ rawToken: string; expiresAt: Date }> {
+  const db = params.tx ?? prisma;
+  // Invalidate prior unused tokens of the same type for this user.
+  await db.authToken.updateMany({
+    where: { userId: params.userId, type: params.type, usedAt: null },
+    data: { usedAt: new Date() },
+  });
+  const rawToken = generateOpaqueToken(32);
+  const ttlMs = params.type === "INVITE" ? 7 * 86_400_000 : 60 * 60_000;
+  const expiresAt = new Date(Date.now() + ttlMs);
+  await db.authToken.create({
+    data: {
+      tokenHash: hashToken(rawToken),
+      userId: params.userId,
+      gymId: params.gymId,
+      type: params.type,
+      expiresAt,
+      createdByUserId: params.createdByUserId ?? null,
+    },
+  });
+  return { rawToken, expiresAt };
 }

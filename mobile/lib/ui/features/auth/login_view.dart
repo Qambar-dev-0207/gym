@@ -1,7 +1,13 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import 'auth_view_model.dart';
+
+const _showDemoAccounts = bool.fromEnvironment(
+  'SHOW_DEMO_ACCOUNTS',
+  defaultValue: !kReleaseMode,
+);
 
 class LoginView extends StatefulWidget {
   const LoginView({super.key, required this.auth});
@@ -12,8 +18,12 @@ class LoginView extends StatefulWidget {
 }
 
 class _LoginViewState extends State<LoginView> {
-  final _idCtrl = TextEditingController(text: 'owner@northlane.demo');
-  final _pwCtrl = TextEditingController(text: 'demo1234');
+  final _idCtrl = TextEditingController(
+    text: _showDemoAccounts ? 'owner@northlane.demo' : '',
+  );
+  final _pwCtrl = TextEditingController(
+    text: _showDemoAccounts ? 'demo1234' : '',
+  );
   late final TextEditingController _urlCtrl;
   bool _showServer = false;
 
@@ -182,66 +192,68 @@ class _LoginViewState extends State<LoginView> {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 16),
-                      Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  const Text('Demo accounts', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
-                                  Text('demo1234', style: monoStyle(size: 12)),
-                                ],
-                              ),
-                              const SizedBox(height: 8),
-                              for (var i = 0; i < _demoAccounts.length; i++) ...[
-                                if (i > 0) const Divider(height: 1, color: AppColors.border),
-                                InkWell(
-                                  onTap: widget.auth.busy
-                                      ? null
-                                      : () => _submit(_demoAccounts[i].email, 'demo1234'),
-                                  borderRadius: BorderRadius.circular(6),
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-                                    child: Row(
-                                      children: [
-                                        Container(
-                                          width: 6,
-                                          height: 6,
-                                          decoration: BoxDecoration(
-                                            color: _demoAccounts[i].dot,
-                                            shape: BoxShape.circle,
+                      if (_showDemoAccounts) ...[
+                        const SizedBox(height: 16),
+                        Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    const Text('Demo accounts', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
+                                    Text('demo1234', style: monoStyle(size: 12)),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                for (var i = 0; i < _demoAccounts.length; i++) ...[
+                                  if (i > 0) const Divider(height: 1, color: AppColors.border),
+                                  InkWell(
+                                    onTap: widget.auth.busy
+                                        ? null
+                                        : () => _submit(_demoAccounts[i].email, 'demo1234'),
+                                    borderRadius: BorderRadius.circular(6),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+                                      child: Row(
+                                        children: [
+                                          Container(
+                                            width: 6,
+                                            height: 6,
+                                            decoration: BoxDecoration(
+                                              color: _demoAccounts[i].dot,
+                                              shape: BoxShape.circle,
+                                            ),
                                           ),
-                                        ),
-                                        const SizedBox(width: 10),
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
-                                            children: [
-                                              Text(
-                                                _demoAccounts[i].label,
-                                                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
-                                              ),
-                                              Text(
-                                                _demoAccounts[i].meta,
-                                                style: const TextStyle(fontSize: 12, color: AppColors.inkMuted),
-                                              ),
-                                            ],
+                                          const SizedBox(width: 10),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  _demoAccounts[i].label,
+                                                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+                                                ),
+                                                Text(
+                                                  _demoAccounts[i].meta,
+                                                  style: const TextStyle(fontSize: 12, color: AppColors.inkMuted),
+                                                ),
+                                              ],
+                                            ),
                                           ),
-                                        ),
-                                        const Icon(Icons.chevron_right, size: 18, color: AppColors.inkMuted),
-                                      ],
+                                          const Icon(Icons.chevron_right, size: 18, color: AppColors.inkMuted),
+                                        ],
+                                      ),
                                     ),
                                   ),
-                                ),
+                                ],
                               ],
-                            ],
+                            ),
                           ),
                         ),
-                      ),
+                      ],
                     ],
                   ),
                 ),

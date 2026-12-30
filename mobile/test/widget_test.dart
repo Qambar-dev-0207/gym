@@ -28,6 +28,7 @@ class _FakeAuthViewModel extends AuthViewModel {
 void main() {
   group('Domain & formatters', () {
     test('UserRole maps API strings to home routes', () {
+      expect(UserRole.fromApi('SUPER_ADMIN').homeRoute, '/admin');
       expect(UserRole.fromApi('OWNER').homeRoute, '/owner');
       expect(UserRole.fromApi('DESK').homeRoute, '/desk');
       expect(UserRole.fromApi('TRAINER').homeRoute, '/trainer');

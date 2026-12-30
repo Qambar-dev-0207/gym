@@ -1,4 +1,5 @@
 enum UserRole {
+  superAdmin,
   owner,
   desk,
   trainer,
@@ -6,6 +7,8 @@ enum UserRole {
 
   static UserRole fromApi(String raw) {
     switch (raw.toUpperCase()) {
+      case 'SUPER_ADMIN':
+        return UserRole.superAdmin;
       case 'OWNER':
         return UserRole.owner;
       case 'DESK':
@@ -19,6 +22,8 @@ enum UserRole {
 
   String get label {
     switch (this) {
+      case UserRole.superAdmin:
+        return 'Super-Admin';
       case UserRole.owner:
         return 'Owner';
       case UserRole.desk:
@@ -32,6 +37,8 @@ enum UserRole {
 
   String get homeRoute {
     switch (this) {
+      case UserRole.superAdmin:
+        return '/admin';
       case UserRole.owner:
         return '/owner';
       case UserRole.desk:

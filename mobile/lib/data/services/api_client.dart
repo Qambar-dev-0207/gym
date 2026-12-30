@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'token_store.dart';
@@ -59,35 +61,47 @@ class ApiClient {
 
   Uri _uri(String path) => Uri.parse('$_baseUrl$path');
 
+  Future<http.Response> _send(Future<http.Response> Function() fn) async {
+    try {
+      return await fn().timeout(const Duration(seconds: 20));
+    } on TimeoutException {
+      throw ApiException(0, 'Server timed out at $_baseUrl. Check your connection or Server URL.');
+    } on SocketException {
+      throw ApiException(0, 'Cannot reach server at $_baseUrl. Check Wi-Fi, USB reverse, or Server URL.');
+    } on http.ClientException {
+      throw ApiException(0, 'Network error contacting $_baseUrl. Check your connection and try again.');
+    }
+  }
+
   Future<Map<String, dynamic>> get(String path) async {
-    final resp = await _client
-        .get(_uri(path), headers: await _headers())
-        .timeout(const Duration(seconds: 20));
+    final headers = await _headers();
+    final resp = await _send(() => _client.get(_uri(path), headers: headers));
     return _decode(resp);
   }
 
   Future<Map<String, dynamic>> post(String path, [Map<String, dynamic>? body]) async {
-    final resp = await _client
-        .post(
-          _uri(path),
-          headers: await _headers(),
-          body: body != null ? jsonEncode(body) : null,
-        )
-        .timeout(const Duration(seconds: 20));
+    final headers = await _headers();
+    final resp = await _send(
+      () => _client.post(
+        _uri(path),
+        headers: headers,
+        body: body != null ? jsonEncode(body) : null,
+      ),
+    );
     return _decode(resp);
   }
 
   Future<Map<String, dynamic>> patch(String path, Map<String, dynamic> body) async {
-    final resp = await _client
-        .patch(_uri(path), headers: await _headers(), body: jsonEncode(body))
-        .timeout(const Duration(seconds: 20));
+    final headers = await _headers();
+    final resp = await _send(
+      () => _client.patch(_uri(path), headers: headers, body: jsonEncode(body)),
+    );
     return _decode(resp);
   }
 
   Future<Map<String, dynamic>> delete(String path) async {
-    final resp = await _client
-        .delete(_uri(path), headers: await _headers())
-        .timeout(const Duration(seconds: 20));
+    final headers = await _headers();
+    final resp = await _send(() => _client.delete(_uri(path), headers: headers));
     return _decode(resp);
   }
 

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { createSession, roleHomePath, setSessionCookie, verifyPassword } from "@/lib/auth";
 import { normalizePhone, type Role } from "@/lib/domain";
+import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rate-limit";
 
 const loginSchema = z.object({
   identifier: z.string().min(3, "Enter email or phone"),
@@ -11,6 +12,12 @@ const loginSchema = z.object({
 
 export async function POST(req: Request) {
   try {
+    const ip = getClientIp(req);
+    const ipLimit = checkRateLimit(`login:ip:${ip}`, 15, 15 * 60_000);
+    if (!ipLimit.allowed) {
+      return rateLimitResponse(ipLimit.retryAfterSeconds, "Too many sign-in attempts. Please wait before trying again.");
+    }
+
     const body = await req.json();
     const parsed = loginSchema.safeParse(body);
     if (!parsed.success) {
@@ -18,12 +25,16 @@ export async function POST(req: Request) {
     }
 
     const rawId = parsed.data.identifier.trim();
+    const idLimit = checkRateLimit(`login:id:${rawId.toLowerCase()}`, 10, 15 * 60_000);
+    if (!idLimit.allowed) {
+      return rateLimitResponse(idLimit.retryAfterSeconds, "Too many sign-in attempts for this account. Please wait a few minutes.");
+    }
     const isEmail = rawId.includes("@");
     const phone = isEmail ? "" : normalizePhone(rawId);
 
     const user = await prisma.user.findFirst({
       where: isEmail ? { email: rawId.toLowerCase() } : { phone },
-      include: { gym: { select: { name: true, slug: true } } },
+      include: { gym: { select: { name: true, slug: true, status: true } } },
     });
 
     if (!user || !user.isActive) {
@@ -33,6 +44,13 @@ export async function POST(req: Request) {
     const valid = await verifyPassword(parsed.data.password, user.passwordHash);
     if (!valid) {
       return NextResponse.json({ error: "Invalid credentials" }, { status: 401 });
+    }
+
+    if (user.role !== "SUPER_ADMIN" && user.gym.status === "SUSPENDED") {
+      return NextResponse.json(
+        { error: "This gym's subscription is paused. Please contact GYM / LKO support." },
+        { status: 403 }
+      );
     }
 
     const { rawToken, expiresAt } = await createSession(user.id, user.gymId);

@@ -24,7 +24,7 @@ Future<PaymentChoice?> reviewPayment(
   bool checkout = false,
 }) async {
   GymPlan? plan = plans.firstOrNull;
-  String method = checkout ? 'DEMO' : 'CASH';
+  String method = checkout ? 'DEMO' : 'DIRECT_UPI';
   String? trainerId = trainers.firstOrNull?.id;
   int sessions = 12;
   int paise = amount ?? plan?.pricePaise ?? 0;
@@ -90,12 +90,16 @@ Future<PaymentChoice?> reviewPayment(
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(
                     labelText: 'Total received (₹)',
+                    hintText: 'e.g. 6000',
                   ),
-                  onChanged: (v) => update(
-                    () => paise = RegExp(r'^[0-9]{1,6}$').hasMatch(v)
-                        ? int.parse(v) * 100
-                        : 0,
-                  ),
+                  onChanged: (v) {
+                    final cleaned = v.trim();
+                    update(
+                      () => paise = RegExp(r'^[0-9]{1,6}$').hasMatch(cleaned)
+                          ? int.parse(cleaned) * 100
+                          : 0,
+                    );
+                  },
                 ),
                 const SizedBox(height: 12),
               ],
@@ -107,11 +111,11 @@ Future<PaymentChoice?> reviewPayment(
                     labelText: 'Payment method',
                   ),
                   items: const [
-                    DropdownMenuItem(value: 'CASH', child: Text('Cash')),
                     DropdownMenuItem(
                       value: 'DIRECT_UPI',
                       child: Text('Direct UPI'),
                     ),
+                    DropdownMenuItem(value: 'CASH', child: Text('Cash')),
                   ],
                   onChanged: (v) => update(() => method = v!),
                 ),

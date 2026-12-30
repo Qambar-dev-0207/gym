@@ -48,7 +48,12 @@ class GymRepository {
       await _tokens.writeToken(token);
     }
     final me = await _api.get('/api/auth/me');
-    return SessionUser.fromJson(me['user'] as Map<String, dynamic>);
+    final user = SessionUser.fromJson(me['user'] as Map<String, dynamic>);
+    if (user.role == UserRole.superAdmin) {
+      await logout();
+      throw 'Platform Super-Admin console is available on the web at /admin.';
+    }
+    return user;
   }
 
   Future<void> logout() async {

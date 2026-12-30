@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { formatDateShort, todayIST } from "@/lib/dates";
 import { computePassState, normalizePhone } from "@/lib/domain";
+import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rate-limit";
 
 const wallSchema = z.object({
   slug: z.string().min(1),
@@ -12,6 +13,12 @@ const wallSchema = z.object({
 });
 
 export async function POST(req: Request) {
+  const ip = getClientIp(req);
+  const limit = checkRateLimit(`wall-checkin:ip:${ip}`, 20, 5 * 60_000);
+  if (!limit.allowed) {
+    return rateLimitResponse(limit.retryAfterSeconds, "Too many check-in attempts. Please ask reception for help.");
+  }
+
   const body = await req.json();
   const parsed = wallSchema.safeParse(body);
   if (!parsed.success) {
@@ -19,8 +26,11 @@ export async function POST(req: Request) {
   }
 
   const gym = await prisma.gym.findUnique({ where: { slug: parsed.data.slug } });
-  if (!gym || gym.wallQrToken !== parsed.data.token) {
+  if (!gym || gym.isPlatform || gym.wallQrToken !== parsed.data.token) {
     return NextResponse.json({ error: "This Wall QR poster is invalid or has been rotated." }, { status: 403 });
+  }
+  if (gym.status === "SUSPENDED") {
+    return NextResponse.json({ error: "This gym's subscription is paused. Please contact reception." }, { status: 403 });
   }
 
   const session = await getSession();

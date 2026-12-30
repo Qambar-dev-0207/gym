@@ -98,7 +98,7 @@ class _OwnerDeskViewState extends State<OwnerDeskView> {
     final paidCtrl = TextEditingController(
       text: snap.plans.isNotEmpty ? '${(snap.plans.first.pricePaise / 100).round()}' : '1500',
     );
-    String method = 'CASH';
+    String method = 'DIRECT_UPI';
     bool saving=false;
     String? formError;
 
@@ -165,7 +165,10 @@ class _OwnerDeskViewState extends State<OwnerDeskView> {
                   ],
                 ),
                 const SizedBox(height: 16),
-                if(formError!=null)FeedbackBanner(message:formError!,isError:true),
+                if (formError != null) ...[
+                  FeedbackBanner(message: formError!, isError: true),
+                  const SizedBox(height: 12),
+                ],
                 FilledButton(
                   onPressed: saving?null:() async {
                     final paid=double.tryParse(paidCtrl.text);
@@ -337,38 +340,49 @@ class _OwnerDeskViewState extends State<OwnerDeskView> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: filterTabs.map((t) {
-                          final active = _filter == t.$1;
-                          return InkWell(
-                            onTap: () => setState(() => _filter = t.$1),
-                            borderRadius: BorderRadius.circular(6),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                              decoration: BoxDecoration(
-                                color: active ? AppColors.ink : AppColors.raised,
-                                borderRadius: BorderRadius.circular(6),
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            for (var i = 0; i < filterTabs.length; i++) ...[
+                              if (i > 0) const SizedBox(width: 6),
+                              Builder(
+                                builder: (_) {
+                                  final t = filterTabs[i];
+                                  final active = _filter == t.$1;
+                                  return InkWell(
+                                    onTap: () => setState(() => _filter = t.$1),
+                                    borderRadius: BorderRadius.circular(6),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                      decoration: BoxDecoration(
+                                        color: active ? AppColors.ink : AppColors.raised,
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Text(
+                                        '${t.$2} ${t.$3}',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: active ? FontWeight.w500 : FontWeight.w400,
+                                          color: active ? Colors.white : AppColors.inkSecondary,
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                },
                               ),
-                              child: Text(
-                                '${t.$2} ${t.$3}',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: active ? FontWeight.w500 : FontWeight.w400,
-                                  color: active ? Colors.white : AppColors.inkSecondary,
-                                ),
-                              ),
-                            ),
-                          );
-                        }).toList(),
+                            ],
+                          ],
+                        ),
                       ),
                       const SizedBox(height: 12),
                       TextField(
                         onChanged: (v) => setState(() => _query = v),
+                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w400),
                         decoration: const InputDecoration(
                           prefixIcon: Icon(Icons.search, size: 18, color: AppColors.inkMuted),
-                          hintText: 'Search name or last 4 digits',
+                          hintText: 'Search name or phone',
+                          hintStyle: TextStyle(fontSize: 14, fontWeight: FontWeight.w400, color: AppColors.inkMuted),
                         ),
                       ),
                     ],

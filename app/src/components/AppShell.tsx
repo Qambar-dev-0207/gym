@@ -13,6 +13,7 @@ import {
   MessageSquare,
   ScanLine,
   Settings,
+  Shield,
   UserPlus,
   X,
 } from "lucide-react";
@@ -26,6 +27,7 @@ interface NavItem {
 }
 
 const NAV_BY_ROLE: Record<Role, NavItem[]> = {
+  SUPER_ADMIN: [{ href: "/admin", label: "Gyms & onboarding", shortLabel: "Gyms", icon: Shield }],
   OWNER: [
     { href: "/owner", label: "Desk", shortLabel: "Desk", icon: LayoutDashboard },
     { href: "/desk", label: "Check-in", shortLabel: "Check-in", icon: ScanLine },
@@ -45,6 +47,7 @@ const NAV_BY_ROLE: Record<Role, NavItem[]> = {
 };
 
 const ROLE_LABEL: Record<Role, string> = {
+  SUPER_ADMIN: "Super-Admin",
   OWNER: "Owner",
   DESK: "Reception",
   TRAINER: "Trainer",

@@ -1,6 +1,8 @@
 import { addDays, diffDays, formatDateShort } from "./dates";
 
-export type Role = "OWNER" | "DESK" | "TRAINER" | "MEMBER";
+export type Role = "SUPER_ADMIN" | "OWNER" | "DESK" | "TRAINER" | "MEMBER";
+export type GymStatus = "PILOT" | "ACTIVE" | "SUSPENDED" | "CHURNED";
+export type PlanTier = "PILOT" | "STANDARD" | "GROWTH";
 export type PassState = "ACTIVE" | "GRACE" | "EXPIRED" | "PAUSED" | "NO_TERM";
 export type PaymentMethod = "DIRECT_UPI" | "CASH" | "AUTOPAY_SIM" | "REVERSAL";
 
@@ -228,4 +230,24 @@ export function csvEscape(value: string | number | boolean | null | undefined): 
     return `"${str.replace(/"/g, '""')}"`;
   }
   return str;
+}
+
+export function slugifyGymName(name: string): string {
+  return name
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40) || "gym";
+}
+
+export function getAppOrigin(req?: Request): string {
+  const envUrl = process.env.NEXT_PUBLIC_APP_URL?.trim();
+  if (envUrl) return envUrl.replace(/\/+$/, "");
+  if (req) {
+    const proto = req.headers.get("x-forwarded-proto") || (req.url.startsWith("https://") ? "https" : "http");
+    const host = req.headers.get("x-forwarded-host") || req.headers.get("host");
+    if (host) return `${proto}://${host}`;
+  }
+  return "http://localhost:3000";
 }

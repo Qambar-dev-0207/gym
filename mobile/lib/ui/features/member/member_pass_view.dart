@@ -587,6 +587,7 @@ class _PreferencesCard extends StatelessWidget {
             SizedBox(
               width: double.infinity,
               child: SegmentedButton<String>(
+                showSelectedIcon: false,
                 style: const ButtonStyle(visualDensity: VisualDensity.compact),
                 segments: const [
                   ButtonSegment(value: 'en', label: Text('English', maxLines: 1, overflow: TextOverflow.ellipsis)),

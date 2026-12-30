@@ -82,11 +82,12 @@ GoRouter buildAppRouter({
         return loc == '/login' ? null : '/login';
       }
 
-      final home = user.role.homeRoute;
+      final home = user.role == UserRole.superAdmin ? '/admin-web' : user.role.homeRoute;
       if (loc == '/splash' || loc == '/login' || loc == '/') {
         return home;
       }
 
+      if (user.role == UserRole.superAdmin && loc != '/admin-web') return '/admin-web';
       if (loc.startsWith('/owner') && user.role != UserRole.owner) return home;
       if (loc.startsWith('/desk') && user.role != UserRole.desk) return home;
       if (loc.startsWith('/trainer') && user.role != UserRole.trainer) return home;
@@ -217,6 +218,45 @@ GoRouter buildAppRouter({
         builder: (context, state) => Scaffold(
           appBar: _buildRoleAppBar(auth),
           body: TrainerView(repository: repository),
+        ),
+      ),
+      GoRoute(
+        path: '/admin-web',
+        builder: (context, state) => Scaffold(
+          appBar: _buildRoleAppBar(auth),
+          body: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 380),
+                child: Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.admin_panel_settings_outlined, size: 32, color: AppColors.accent),
+                        const SizedBox(height: 12),
+                        Text('Super-Admin uses the web console', style: Theme.of(context).textTheme.titleMedium, textAlign: TextAlign.center),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'Open /admin in a desktop or mobile browser to onboard gyms and manage subscriptions.',
+                          style: TextStyle(fontSize: 13, color: AppColors.inkSecondary),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 16),
+                        OutlinedButton.icon(
+                          onPressed: () => auth.logout(),
+                          icon: const Icon(Icons.logout, size: 18),
+                          label: const Text('Sign out'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
       ),
       GoRoute(

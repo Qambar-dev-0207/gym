@@ -9,16 +9,23 @@ datasource db {
 }
 
 model Gym {
-  id          String   @id @default(cuid())
-  slug        String   @unique
-  name        String
-  locality    String   @default("Gomti Nagar")
-  city        String   @default("Lucknow")
-  upiId       String   @default("")
-  graceDays   Int      @default(3)
-  wallQrToken String   @unique
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id                 String   @id @default(cuid())
+  slug               String   @unique
+  name               String
+  locality           String   @default("Gomti Nagar")
+  city               String   @default("Lucknow")
+  upiId              String   @default("")
+  graceDays          Int      @default(3)
+  wallQrToken        String   @unique
+  status             String   @default("PILOT") // PILOT | ACTIVE | SUSPENDED | CHURNED
+  planTier           String   @default("PILOT") // PILOT | STANDARD | GROWTH
+  monthlyFeePaise    Int      @default(150000)
+  subscriptionEndsAt String?  // YYYY-MM-DD (IST)
+  onboardedAt        String   @default("") // YYYY-MM-DD (IST)
+  supportNotes       String?
+  isPlatform         Boolean  @default(false)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 
   users       User[]
   plans       Plan[]
@@ -33,12 +40,15 @@ model Gym {
   auditLogs   AuditLog[]
   messageLogs MessageLog[]
   leads       Lead[]
+  authTokens  AuthToken[]
+
+  @@index([status, isPlatform])
 }
 
 model User {
   id           String   @id @default(cuid())
   gymId        String
-  role         String   // OWNER | DESK | TRAINER | MEMBER
+  role         String   // SUPER_ADMIN | OWNER | DESK | TRAINER | MEMBER
   name         String
   email        String?  @unique
   phone        String
@@ -59,6 +69,7 @@ model User {
   auditLogs       AuditLog[]
   messagesSent    MessageLog[]
   leadsAssigned   Lead[]
+  authTokens      AuthToken[]
 
   @@unique([gymId, phone])
   @@index([gymId, role])
@@ -341,4 +352,22 @@ model Lead {
   @@unique([gymId, phone])
   @@index([gymId, status])
   @@index([gymId, nextFollowUpDate])
+}
+
+model AuthToken {
+  id              String    @id @default(cuid())
+  tokenHash       String    @unique
+  userId          String
+  gymId           String
+  type            String    // INVITE | RESET
+  expiresAt       DateTime
+  usedAt          DateTime?
+  createdByUserId String?
+  createdAt       DateTime  @default(now())
+
+  gym  Gym  @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type])
+  @@index([gymId, type])
 }
