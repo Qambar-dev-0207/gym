@@ -111,7 +111,10 @@ model Member {
   phone             String
   phoneLast4        String
   email             String?
-  passToken         String   @unique
+  passToken         String    @unique
+  qrSecret          String    @default("")
+  photoPath         String?
+  photoUpdatedAt    DateTime?
   assignedTrainerId String?
   joinDate          String   // YYYY-MM-DD (IST)
   consentService    Boolean  @default(true)

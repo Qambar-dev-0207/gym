@@ -515,7 +515,7 @@ export function AdminConsoleClient({
                 Regenerate owner invite
               </button>
               <a
-                href={`/checkin/${selected.slug}?t=${selected.wallQrToken}`}
+                href={`/checkin/${selected.slug}?token=${selected.wallQrToken}`}
                 target="_blank"
                 rel="noreferrer"
                 className="h-9 px-3 rounded-[8px] border border-[rgba(23,23,23,0.14)] text-[13px] font-medium text-[#171717] hover:bg-[#f4f4f5] inline-flex items-center gap-1.5"

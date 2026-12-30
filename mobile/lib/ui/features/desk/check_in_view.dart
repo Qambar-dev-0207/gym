@@ -22,6 +22,9 @@ class _CheckInViewState extends State<CheckInView> {
   String _query = '';
   String? _outcomeText;
   String? _outcomeStatus;
+  String? _outcomeName;
+  String? _outcomePhotoUrl;
+  String? _outcomeLast4;
   final _tokenCtrl = TextEditingController();
   DateTime _lastScan = DateTime.fromMillisecondsSinceEpoch(0);
 
@@ -64,6 +67,9 @@ class _CheckInViewState extends State<CheckInView> {
       final msg = (res['message'] ?? '') as String;
       setState(() {
         _outcomeStatus = status;
+        _outcomeName = name.isNotEmpty ? name : null;
+        _outcomePhotoUrl = res['photoUrl'] as String?;
+        _outcomeLast4 = res['phoneLast4'] as String?;
         _outcomeText = name.isNotEmpty ? '$name — $msg' : msg;
       });
       await _load();
@@ -71,6 +77,9 @@ class _CheckInViewState extends State<CheckInView> {
       if(!mounted)return;
       setState(() {
         _outcomeStatus = 'ERROR';
+        _outcomeName = null;
+        _outcomePhotoUrl = null;
+        _outcomeLast4 = null;
         _outcomeText = e.toString();
       });
     } finally {
@@ -132,12 +141,47 @@ class _CheckInViewState extends State<CheckInView> {
           ),
           if (_outcomeText != null) ...[
             const SizedBox(height: 12),
+            if (_outcomePhotoUrl != null && _outcomePhotoUrl!.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 26,
+                          backgroundColor: AppColors.raised,
+                          backgroundImage: NetworkImage(_outcomePhotoUrl!),
+                          onBackgroundImageError: (_, __) {},
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _outcomeName ?? 'Member',
+                                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
+                              ),
+                              if (_outcomeLast4 != null && _outcomeLast4!.isNotEmpty)
+                                Text('Mobile ••$_outcomeLast4', style: monoStyle(size: 11)),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             FeedbackBanner(
               message: _outcomeText!,
               isError: _outcomeStatus == 'LOCKED' ||
                   _outcomeStatus == 'PAUSED' ||
                   _outcomeStatus == 'ERROR' ||
-                  _outcomeStatus == 'NOT_FOUND',
+                  _outcomeStatus == 'NOT_FOUND' ||
+                  _outcomeStatus == 'QR_EXPIRED' ||
+                  _outcomeStatus == 'QR_INVALID',
               isWarning: _outcomeStatus == 'GRACE_ADMITTED' || _outcomeStatus == 'ALREADY_CHECKED_IN',
             ),
           ],
@@ -176,7 +220,7 @@ class _CheckInViewState extends State<CheckInView> {
                               child: TextField(
                                 controller: _tokenCtrl,
                                 style: monoStyle(size: 13, color: AppColors.ink),
-                                decoration: const InputDecoration(hintText: 'pass_...'),
+                                decoration: const InputDecoration(hintText: 'GYM1... or pass_...'),
                               ),
                             ),
                             const SizedBox(width: 8),

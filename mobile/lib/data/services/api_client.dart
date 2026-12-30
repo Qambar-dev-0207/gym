@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 import 'token_store.dart';
 
 class ApiException implements Exception {
@@ -102,6 +103,35 @@ class ApiClient {
   Future<Map<String, dynamic>> delete(String path) async {
     final headers = await _headers();
     final resp = await _send(() => _client.delete(_uri(path), headers: headers));
+    return _decode(resp);
+  }
+
+  Future<Map<String, dynamic>> postMultipart(
+    String path, {
+    required String field,
+    required List<int> bytes,
+    required String filename,
+    required String contentType,
+  }) async {
+    final token = await _tokenStore.readToken();
+    final req = http.MultipartRequest('POST', _uri(path))
+      ..headers['X-Client'] = 'mobile';
+    if (token != null && token.isNotEmpty) {
+      req.headers['Authorization'] = 'Bearer $token';
+    }
+    final parts = contentType.split('/');
+    req.files.add(
+      http.MultipartFile.fromBytes(
+        field,
+        bytes,
+        filename: filename,
+        contentType: parts.length == 2 ? MediaType(parts[0], parts[1]) : null,
+      ),
+    );
+    final resp = await _send(() async {
+      final streamed = await _client.send(req);
+      return http.Response.fromStream(streamed);
+    });
     return _decode(resp);
   }
 

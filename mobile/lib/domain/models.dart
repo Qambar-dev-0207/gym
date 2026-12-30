@@ -495,6 +495,9 @@ class MemberPassData {
     required this.upiId,
     required this.fullName,
     this.passToken,
+    this.qrExpiresAtMs,
+    this.qrWindowSeconds = 60,
+    this.photoUrl,
     required this.preferredLang,
     required this.consentService,
     required this.consentOffers,
@@ -518,6 +521,9 @@ class MemberPassData {
   final String upiId;
   final String fullName;
   final String? passToken;
+  final int? qrExpiresAtMs;
+  final int qrWindowSeconds;
+  final String? photoUrl;
   final String preferredLang;
   final bool consentService;
   final bool consentOffers;
@@ -547,6 +553,9 @@ class MemberPassData {
       upiId: (gym['upiId'] ?? '') as String,
       fullName: m['fullName'] as String,
       passToken: m['passToken'] as String?,
+      qrExpiresAtMs: m['qrExpiresAtMs'] as int?,
+      qrWindowSeconds: (m['qrWindowSeconds'] ?? 60) as int,
+      photoUrl: m['photoUrl'] as String?,
       preferredLang: (m['preferredLang'] ?? 'en') as String,
       consentService: (m['consentService'] ?? true) as bool,
       consentOffers: (m['consentOffers'] ?? true) as bool,

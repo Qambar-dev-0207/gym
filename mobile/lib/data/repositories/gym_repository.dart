@@ -296,4 +296,30 @@ class GymRepository {
     final res = await _api.delete('/api/auth/sessions/$sessionId');
     return (res['revokedCurrent'] ?? false) as bool;
   }
+
+  Future<({bool canEnter, String? payload, int? expiresAtMs, int windowSeconds})> getRotatingQr() async {
+    final res = await _api.get('/api/member/qr');
+    return (
+      canEnter: (res['canEnter'] ?? false) as bool,
+      payload: res['payload'] as String?,
+      expiresAtMs: res['expiresAtMs'] as int?,
+      windowSeconds: (res['windowSeconds'] ?? 60) as int,
+    );
+  }
+
+  Future<String?> uploadMemberPhoto({
+    required String memberId,
+    required List<int> bytes,
+    required String filename,
+    required String contentType,
+  }) async {
+    final res = await _api.postMultipart(
+      '/api/members/$memberId/photo',
+      field: 'photo',
+      bytes: bytes,
+      filename: filename,
+      contentType: contentType,
+    );
+    return res['photoUrl'] as String?;
+  }
 }

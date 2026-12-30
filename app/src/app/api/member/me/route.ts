@@ -4,6 +4,8 @@ import { prisma } from "@/lib/prisma";
 import { requireApiAuth } from "@/lib/auth";
 import { monthDaysUpToToday, todayIST } from "@/lib/dates";
 import { buildUpiLink, computePassState } from "@/lib/domain";
+import { buildRotatingQrPayload, ensureMemberQrSecret } from "@/lib/qr";
+import { createSignedReadUrl, MEMBER_PHOTOS_BUCKET } from "@/lib/storage";
 
 export async function GET() {
   const auth = await requireApiAuth(["MEMBER"]);
@@ -40,16 +42,19 @@ export async function GET() {
   const pass = computePassState(term, member.gym.graceDays, today);
   const duePaise = member.bills.reduce((s, b) => s + Math.max(0, b.amountPaise - b.paidPaise), 0);
 
-  // Only render a live QR when the member is actually allowed to enter (ACTIVE or GRACE).
-  // Expired / Paused passes never emit a scannable QR image!
-  const qrDataUrl =
-    pass.state === "ACTIVE" || pass.state === "GRACE"
-      ? await QRCode.toDataURL(member.passToken, {
-          width: 320,
-          margin: 2,
-          color: { dark: "#102f2b", light: "#ffffff" },
-        })
-      : null;
+  // Only render a live rotating 60s QR when the member is actually allowed to enter (ACTIVE or GRACE).
+  // Expired / Paused passes never emit a scannable QR payload!
+  const rotatingQr = pass.canEnter
+    ? buildRotatingQrPayload(member.id, await ensureMemberQrSecret(member.id, member.qrSecret))
+    : null;
+  const qrDataUrl = rotatingQr
+    ? await QRCode.toDataURL(rotatingQr.payload, {
+        width: 320,
+        margin: 2,
+        color: { dark: "#102f2b", light: "#ffffff" },
+      })
+    : null;
+  const photoUrl = await createSignedReadUrl(MEMBER_PHOTOS_BUCKET, member.photoPath, 300);
 
   const monthDays = monthDaysUpToToday(today);
   const visitedSet = new Set(member.visits.map((v) => v.localDate));
@@ -79,7 +84,10 @@ export async function GET() {
         id: member.id,
         fullName: member.fullName,
         phoneLast4: member.phoneLast4,
-        passToken: pass.canEnter ? member.passToken : null,
+        passToken: rotatingQr ? rotatingQr.payload : null,
+        qrExpiresAtMs: rotatingQr ? rotatingQr.expiresAtMs : null,
+        qrWindowSeconds: rotatingQr ? rotatingQr.windowSeconds : 60,
+        photoUrl,
         preferredLang: member.preferredLang,
         consentService: member.consentService,
         consentOffers: member.consentOffers,

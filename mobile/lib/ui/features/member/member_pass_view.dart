@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -17,9 +18,16 @@ class MemberPassView extends StatefulWidget {
   State<MemberPassView> createState() => _MemberPassViewState();
 }
 
-class _MemberPassViewState extends State<MemberPassView> {
-  final _scroll=ScrollController();
-  @override void dispose(){_scroll.dispose();super.dispose();}
+class _MemberPassViewState extends State<MemberPassView> with WidgetsBindingObserver {
+  final _scroll = ScrollController();
+  Timer? _qrTimer;
+  String? _liveQrPayload;
+  int? _qrExpiresAtMs;
+  int _qrWindowSeconds = 60;
+  int _secondsLeft = 0;
+  bool _refreshingQr = false;
+  bool _qrRefreshFailed = false;
+
   MemberPassData? _data;
   bool _loading = true;
   String? _error;
@@ -30,7 +38,73 @@ class _MemberPassViewState extends State<MemberPassView> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _load();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _qrTimer?.cancel();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && widget.repository is! DemoRepository) {
+      _refreshRotatingQr();
+    }
+  }
+
+  void _startQrCountdown(int? expiresAtMs, int windowSeconds) {
+    _qrTimer?.cancel();
+    _qrExpiresAtMs = expiresAtMs;
+    _qrWindowSeconds = windowSeconds <= 0 ? 60 : windowSeconds;
+    if (expiresAtMs == null || widget.repository is DemoRepository) {
+      _secondsLeft = 0;
+      return;
+    }
+    _tickCountdown();
+    _qrTimer = Timer.periodic(const Duration(seconds: 1), (_) => _tickCountdown());
+  }
+
+  void _tickCountdown() {
+    final exp = _qrExpiresAtMs;
+    if (exp == null || !mounted) return;
+    final left = ((exp - DateTime.now().millisecondsSinceEpoch) / 1000).ceil();
+    if (left <= 0) {
+      _qrTimer?.cancel();
+      setState(() => _secondsLeft = 0);
+      _refreshRotatingQr();
+    } else if (left != _secondsLeft) {
+      setState(() => _secondsLeft = left);
+    }
+  }
+
+  Future<void> _refreshRotatingQr() async {
+    if (_refreshingQr || widget.repository is DemoRepository) return;
+    if (_data?.pass.canEnter != true) return;
+    _refreshingQr = true;
+    try {
+      final qr = await widget.repository.getRotatingQr();
+      if (!mounted) return;
+      if (qr.canEnter && qr.payload != null) {
+        setState(() {
+          _liveQrPayload = qr.payload;
+          _qrRefreshFailed = false;
+        });
+        _startQrCountdown(qr.expiresAtMs, qr.windowSeconds);
+      } else {
+        await _load();
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _qrRefreshFailed = true);
+      }
+    } finally {
+      _refreshingQr = false;
+    }
   }
 
   Future<void> _load() async {
@@ -43,8 +117,11 @@ class _MemberPassViewState extends State<MemberPassView> {
       if (!mounted) return;
       setState(() {
         _data = data;
+        _liveQrPayload = data.passToken;
+        _qrRefreshFailed = false;
         _loading = false;
       });
+      _startQrCountdown(data.qrExpiresAtMs, data.qrWindowSeconds);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -133,7 +210,8 @@ class _MemberPassViewState extends State<MemberPassView> {
     final pass = data.pass;
     final isPaused = pass.state == PassState.paused;
     final isGrace = pass.state == PassState.grace;
-    final canShowQr = pass.canEnter && data.passToken != null && data.passToken!.isNotEmpty;
+    final activeQr = _liveQrPayload ?? data.passToken;
+    final canShowQr = pass.canEnter && activeQr != null && activeQr.isNotEmpty;
     final hasDues = data.duePaise > 0;
     final actionAmountPaise = hasDues ? data.duePaise : data.renewAmountPaise;
 
@@ -141,7 +219,7 @@ class _MemberPassViewState extends State<MemberPassView> {
       onRefresh: _load,
       child: ListView(
         controller:_scroll,
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+        padding: EdgeInsets.fromLTRB(16, 16, 16, MediaQuery.paddingOf(context).bottom + 32),
         children: [
           if (_toast != null) ...[
             FeedbackBanner(message: _toast!, isError: _toastError),
@@ -149,8 +227,13 @@ class _MemberPassViewState extends State<MemberPassView> {
           ],
           _PassCard(
             data: data,
+            qrPayload: activeQr,
+            secondsLeft: demo ? null : _secondsLeft,
+            windowSeconds: _qrWindowSeconds,
+            qrRefreshFailed: _qrRefreshFailed,
             isPaused: isPaused,
             canShowQr: canShowQr,
+            onRefreshQr: demo ? null : _refreshRotatingQr,
           ),
           const SizedBox(height: 12),
           if (isGrace) ...[
@@ -244,13 +327,23 @@ class _MemberPassViewState extends State<MemberPassView> {
 class _PassCard extends StatelessWidget {
   const _PassCard({
     required this.data,
+    required this.qrPayload,
+    required this.secondsLeft,
+    required this.windowSeconds,
+    required this.qrRefreshFailed,
     required this.isPaused,
     required this.canShowQr,
+    this.onRefreshQr,
   });
 
   final MemberPassData data;
+  final String? qrPayload;
+  final int? secondsLeft;
+  final int windowSeconds;
+  final bool qrRefreshFailed;
   final bool isPaused;
   final bool canShowQr;
+  final VoidCallback? onRefreshQr;
 
   @override
   Widget build(BuildContext context) {
@@ -314,40 +407,100 @@ class _PassCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 18),
-                Text(
-                  data.fullName,
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w500, color: fg, letterSpacing: -0.3),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  data.endDate != null
-                      ? 'Valid until ${formatDateShort(data.endDate, includeYear: true)}'
-                      : 'No active term',
-                  style: monoStyle(size: 12, color: muted),
+                Row(
+                  children: [
+                    if (data.photoUrl != null && data.photoUrl!.isNotEmpty) ...[
+                      CircleAvatar(
+                        radius: 22,
+                        backgroundColor: isPaused ? AppColors.surface : AppColors.passCardInner,
+                        backgroundImage: NetworkImage(data.photoUrl!),
+                        onBackgroundImageError: (_, __) {},
+                      ),
+                      const SizedBox(width: 12),
+                    ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            data.fullName,
+                            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w500, color: fg, letterSpacing: -0.3),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            data.endDate != null
+                                ? 'Valid until ${formatDateShort(data.endDate, includeYear: true)}'
+                                : 'No active term',
+                            style: monoStyle(size: 12, color: muted),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 22),
                 Center(
                   child: canShowQr
-                      ? Container(
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: QrImageView(
-                            data: data.passToken!,
-                            version: QrVersions.auto,
-                            size: 196,
-                            backgroundColor: Colors.white,
-                            eyeStyle: const QrEyeStyle(
-                              eyeShape: QrEyeShape.square,
-                              color: AppColors.ink,
+                      ? Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: QrImageView(
+                                data: qrPayload!,
+                                version: QrVersions.auto,
+                                size: 196,
+                                backgroundColor: Colors.white,
+                                eyeStyle: const QrEyeStyle(
+                                  eyeShape: QrEyeShape.square,
+                                  color: AppColors.ink,
+                                ),
+                                dataModuleStyle: const QrDataModuleStyle(
+                                  dataModuleShape: QrDataModuleShape.square,
+                                  color: AppColors.ink,
+                                ),
+                              ),
                             ),
-                            dataModuleStyle: const QrDataModuleStyle(
-                              dataModuleShape: QrDataModuleShape.square,
-                              color: AppColors.ink,
-                            ),
-                          ),
+                            if (secondsLeft != null) ...[
+                              const SizedBox(height: 12),
+                              SizedBox(
+                                width: 224,
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(99),
+                                  child: LinearProgressIndicator(
+                                    value: (secondsLeft! / windowSeconds).clamp(0.0, 1.0),
+                                    minHeight: 3,
+                                    backgroundColor: const Color(0xFF2B2B2E),
+                                    valueColor: AlwaysStoppedAnimation<Color>(edgeColor),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              InkWell(
+                                onTap: onRefreshQr,
+                                borderRadius: BorderRadius.circular(6),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  child: Text(
+                                    qrRefreshFailed
+                                        ? 'Offline · tap to refresh pass'
+                                        : secondsLeft! > 0
+                                            ? 'Live pass · refreshes in ${secondsLeft}s'
+                                            : 'Refreshing pass…',
+                                    style: monoStyle(
+                                      size: 11,
+                                      color: qrRefreshFailed ? AppColors.grace : muted,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
                         )
                       : Container(
                           width: double.infinity,

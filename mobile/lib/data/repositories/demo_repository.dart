@@ -928,4 +928,17 @@ class DemoRepository implements GymRepository {
 
   @override
   Future<bool> revokeSession(String sessionId) async => false;
+
+  @override
+  Future<({bool canEnter, String? payload, int? expiresAtMs, int windowSeconds})> getRotatingQr() async =>
+      (canEnter: false, payload: null, expiresAtMs: null, windowSeconds: 60);
+
+  @override
+  Future<String?> uploadMemberPhoto({
+    required String memberId,
+    required List<int> bytes,
+    required String filename,
+    required String contentType,
+  }) async =>
+      throw 'Photo uploads are disabled in offline Pitch Demo.';
 }

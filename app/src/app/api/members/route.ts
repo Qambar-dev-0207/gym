@@ -86,6 +86,7 @@ export async function POST(req: Request) {
           phoneLast4: phone.slice(-4),
           email: input.email ? input.email.trim().toLowerCase() : null,
           passToken: `pass_${generateOpaqueToken(12)}`,
+          qrSecret: generateOpaqueToken(32),
           assignedTrainerId: input.assignedTrainerId || null,
           joinDate: startDate,
           preferredLang: input.preferredLang,

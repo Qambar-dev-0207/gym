@@ -5,6 +5,8 @@ import { requireApiAuth } from "@/lib/auth";
 import { formatDateShort, todayIST } from "@/lib/dates";
 import { computePassState } from "@/lib/domain";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
+import { isRotatingQrPayload, parseRotatingQrPayload, verifyRotatingQrSignature } from "@/lib/qr";
+import { createSignedReadUrl, MEMBER_PHOTOS_BUCKET } from "@/lib/storage";
 
 const checkinSchema = z.object({
   memberId: z.string().optional(),
@@ -34,11 +36,33 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Provide memberId or passToken" }, { status: 400 });
   }
 
+  let qrMode: "ROTATING" | "LEGACY" | "SEARCH" = "SEARCH";
+  let parsedMemberId = memberId;
+  let parsedRotating: { memberId: string; window: number; sig: string } | null = null;
+
+  if (passToken) {
+    const trimmed = passToken.trim();
+    if (isRotatingQrPayload(trimmed)) {
+      qrMode = "ROTATING";
+      parsedRotating = parseRotatingQrPayload(trimmed);
+      if (!parsedRotating) {
+        return NextResponse.json(
+          { status: "NOT_FOUND", message: "Invalid QR format. Ask member to open their live pass." },
+          { status: 400 }
+        );
+      }
+      parsedMemberId = parsedRotating.memberId;
+    } else {
+      qrMode = "LEGACY";
+    }
+  }
+
   // Strictly scoped to verified session.gymId (prevents cross-gym QR pass check-ins!)
   const member = await prisma.member.findFirst({
-    where: passToken
-      ? { passToken: passToken.trim(), gymId: session.gymId }
-      : { id: memberId, gymId: session.gymId },
+    where:
+      qrMode === "LEGACY" && passToken
+        ? { passToken: passToken.trim(), gymId: session.gymId }
+        : { id: parsedMemberId, gymId: session.gymId },
     include: {
       terms: {
         where: { status: { in: ["ACTIVE", "PAUSED"] } },
@@ -60,6 +84,30 @@ export async function POST(req: Request) {
     );
   }
 
+  if (qrMode === "ROTATING" && parsedRotating) {
+    const check = verifyRotatingQrSignature(
+      member.id,
+      member.qrSecret,
+      parsedRotating.window,
+      parsedRotating.sig
+    );
+    if (!check.ok) {
+      return NextResponse.json(
+        {
+          status: check.code,
+          memberName: member.fullName,
+          message:
+            check.code === "QR_EXPIRED"
+              ? "QR expired — ask member to refresh their live pass (60s rotation)."
+              : "QR signature invalid — ask member to open their live pass.",
+        },
+        { status: 409 }
+      );
+    }
+  }
+
+  const photoUrl = await createSignedReadUrl(MEMBER_PHOTOS_BUCKET, member.photoPath, 300);
+
   const today = todayIST();
   const term = member.terms[0] ?? null;
   const pass = computePassState(term, session.gymGraceDays, today);
@@ -70,6 +118,9 @@ export async function POST(req: Request) {
       status: "PAUSED",
       memberId: member.id,
       memberName: member.fullName,
+      phoneLast4: member.phoneLast4,
+      photoUrl,
+      qrMode,
       pass,
       duePaise,
       message: "Pass is paused (on hold). Ask the owner to resume.",
@@ -81,6 +132,9 @@ export async function POST(req: Request) {
       status: "LOCKED",
       memberId: member.id,
       memberName: member.fullName,
+      phoneLast4: member.phoneLast4,
+      photoUrl,
+      qrMode,
       pass,
       duePaise,
       message:
@@ -99,6 +153,9 @@ export async function POST(req: Request) {
       status: "ALREADY_CHECKED_IN",
       memberId: member.id,
       memberName: member.fullName,
+      phoneLast4: member.phoneLast4,
+      photoUrl,
+      qrMode,
       pass,
       duePaise,
       checkInTime: existing.createdAt.toISOString(),
@@ -123,6 +180,9 @@ export async function POST(req: Request) {
     status: outcome,
     memberId: member.id,
     memberName: member.fullName,
+    phoneLast4: member.phoneLast4,
+    photoUrl,
+    qrMode,
     pass,
     duePaise,
     visitId: visit.id,
