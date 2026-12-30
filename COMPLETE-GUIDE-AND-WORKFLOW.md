@@ -251,4 +251,22 @@ flutter run -d emulator-5554
 flutter run -d chrome
 ```
 
-Demo password for all seeded accounts: `demo1234` (`owner@northlane.demo`, `desk@northlane.demo`, `trainer@northlane.demo`, `aditi@northlane.demo`, `faiz@northlane.demo`, `zoya@northlane.demo`, `owner@ironpeak.demo`).
+Demo password for all seeded accounts: `demo1234` (`admin@gymlko.demo` for `/admin` web console; `owner@northlane.demo`, `desk@northlane.demo`, `trainer@northlane.demo`, `aditi@northlane.demo`, `faiz@northlane.demo`, `zoya@northlane.demo`, `owner@ironpeak.demo`).
+
+---
+
+## 14. Production Build Status (What Is Built vs. What Is Left)
+
+See [**Build Progress** in `README.md`](./README.md#build-progress--what-is-built-vs-what-is-left) for full details. Summary as of commit `a3fa628`:
+
+| Phase | Scope | Status |
+|---|---|---|
+| **Pitch Demo** | Standalone offline Android demo (`PITCH_DEMO=true`, `in.gymlko.gymlko_app.demo`) + `Scan-cards.html` | Done |
+| **Phase 0** | Rate limiting, security headers, `/api/health`, Prisma migrations baseline, RLS SQL, `DEPLOYMENT.md`, `SHOW_DEMO_ACCOUNTS` flag | Done (`838135b`) |
+| **Phase 1** | `SUPER_ADMIN` `/admin` console, assisted gym onboarding, single-use Owner invite, gym suspension guards | Done (`838135b`) |
+| **Phase 2** | Member & staff WhatsApp invite/reset links, neutral forgot-password, change password, active devices, `/reset/[token]` | Done (`0dd5e04`) |
+| **Phase 3** | 60s rotating HMAC QR pass + countdown bar, private member photo upload/display (`member-photos`), Wall QR link fix, live Android 16 QA | Done (`a3fa628`) |
+| **Phase 4** | Direct UPI UTR/screenshot submission & verification queue, immutable refunds, shareable PDF receipts | **Left (next)** |
+| **Phase 5** | Full mobile ↔ web parity (`Settings`, `Plans`, `Staff`, `Member Detail`, `CSV Export`, templates, `material_ui` migration) | **Left** |
+| **Phase 6** | Supabase Mumbai (`ap-south-1`) + Vercel prod deploy, DPDP `/privacy` `/terms` `/delete-account`, signed Play Store AAB, monitoring | **Left** |
+| **Phase 7** | *(Deferred)* Razorpay + UPI AutoPay, automated WhatsApp Business API, self-serve signup, offline check-in queue, iOS App Store | Deferred |

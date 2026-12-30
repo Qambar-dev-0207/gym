@@ -148,13 +148,21 @@ All roles share the **same Flutter app** (and web login at `/login`) and are rou
 
 | Role | Email | What you'll see |
 |---|---|---|
-| **Owner** | `owner@northlane.demo` | 4-tab shell: `Desk`, `Check-in`, `Leads`, `More` (`Reports`, `Follow-ups`) |
-| **Reception / Desk** | `desk@northlane.demo` | 3-tab shell: `Check-in`, `Leads`, `Follow-ups` |
-| **Trainer** | `trainer@northlane.demo` | Privacy-safe `Active / Grace / Expired` badges (no ₹), PT counter, diet plans |
-| **Member (Active)** | `aditi@northlane.demo` | Live scannable QR pass, PT 4/12, diet plan, receipts |
-| **Member (Grace)** | `faiz@northlane.demo` | Amber grace-period QR pass + renewal CTA |
+| **Super-Admin (Web only)** | `admin@gymlko.demo` | `/admin` platform console: onboard gyms, manage pilot/paid plans, suspend/reactivate, MRR & health |
+| **Owner** | `owner@northlane.demo` | 4-tab shell: `Desk`, `Check-in`, `Leads`, `More` (`Reports`, `Follow-ups`, `Account & security`) |
+| **Reception / Desk** | `desk@northlane.demo` | 3-tab shell: `Check-in`, `Leads`, `Follow-ups` + Account & security |
+| **Trainer** | `trainer@northlane.demo` | Privacy-safe `Active / Grace / Expired` badges (no ₹), PT counter, diet plans + Account & security |
+| **Member (Live QR)** | `aditi@northlane.demo` | 60s rotating `GYM1.*` QR pass with countdown bar, PT 4/12, diet plan, receipts |
+| **Member (Grace)** | `faiz@northlane.demo` | Grace-period / expired check-in flow + renewal CTA |
 | **Member (Expired)** | `zoya@northlane.demo` | Locked/hidden QR pass + Direct UPI renew button |
 | **Second Gym Tenant** | `owner@ironpeak.demo` | Isolated multi-tenant data check |
+
+To create the local Super-Admin account non-destructively (keeps existing seeded gyms):
+```powershell
+Set-Location ".\app"; npx tsx prisma/seed-admin.ts
+```
+
+> **Note:** Also check [`app/DEPLOYMENT.md`](./app/DEPLOYMENT.md) for setting up **Supabase Mumbai (`ap-south-1`)**, private Storage buckets (`member-photos`, `payment-proofs`), and **Vercel** production env vars (`QR_HMAC_SECRET`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, etc.).
 
 ### Quick Verification Commands
 
@@ -189,8 +197,56 @@ No build step or server is required.
 
 ---
 
-## Current Status & Next Step
+## Build Progress — What Is Built vs. What Is Left
 
-**Status:** Lean pilot web app (`app/`), live Supabase PostgreSQL backend, and unified Flutter app (`mobile/`) are built and verified (tested live on physical Android 16 hardware with Bearer token auth).
+### Already Built & Verified (`main` @ `a3fa628`)
 
-**Next milestone:** Complete the 10-day Gomti Nagar discovery sprint (20 gyms mapped → 15 interviews → 1 rush-hour observation → **3 paid `₹1,500` pilot gyms**) to validate willingness to pay and recovery metrics. See [`COMPLETE-GUIDE-AND-WORKFLOW.md`](./COMPLETE-GUIDE-AND-WORKFLOW.md#11-10-day-gomti-nagar-validation-plan-do-before-coding) for the full checklist and go/no-go gate.
+- **Core Pilot Web App (`app/`) & Supabase PostgreSQL**
+  - Multi-tenant schema (15+ tables) with `gymId` isolation across gyms.
+  - Owner Desk, Check-in Scanner, Trainer Privacy View (no `₹` amounts), Member Pass, Leads Pipeline, Reports & Cohort Analytics, Monday Summary, 1-tap `wa.me` Follow-ups, Wall QR self check-in (`/checkin/[slug]`), CSV Import/Export, and Settings.
+  - Non-breaking dual auth: `HttpOnly` cookie (web) + `Authorization: Bearer` token (mobile).
+- **Standalone Offline Pitch Demo (`mobile/`, `--dart-define=PITCH_DEMO=true`)**
+  - Separate app ID (`in.gymlko.gymlko_app.demo`) with shared local register, role picker, reset demo, and printable [`output/android/Scan-cards.html`](./output/android/Scan-cards.html).
+- **Phase 0 — Production Foundation & Security (`838135b`)**
+  - Sliding-window rate limiting on login, wall check-in, and desk scan routes.
+  - HTTP security headers (`nosniff`, `DENY`, `Referrer-Policy`, `Permissions-Policy`).
+  - DB-backed `/api/health` with latency telemetry.
+  - Versioned Prisma migration baseline (`prisma/migrations/0_init/`), PostgreSQL **RLS lockdown SQL** (`prisma/rls.sql`), and [`app/DEPLOYMENT.md`](./app/DEPLOYMENT.md) checklist for **Supabase Mumbai (`ap-south-1`) + Vercel**.
+  - Production release flag `SHOW_DEMO_ACCOUNTS` (hides demo accounts in release builds).
+- **Phase 1 — Super-Admin Panel & Assisted Gym Onboarding (`838135b`)**
+  - `SUPER_ADMIN` role + `/admin` web console with aggregate tenant KPIs, MRR, status management (`PILOT | ACTIVE | SUSPENDED | CHURNED`), and immediate session revocation on suspend.
+  - Atomic gym onboarding (`Gym` + 3 default plans + `OWNER` + single-use invite link + `wa.me` link).
+  - `/setup/[token]` & `AuthToken` single-use hashed token lifecycle.
+- **Phase 2 — Complete Auth, Invites, Password Reset & Device Sessions (`0dd5e04`)**
+  - Member WhatsApp invite links (`POST /api/members/[id]/invite`), member reset links (`POST /api/members/[id]/reset-link`), and staff invite/reset links (`POST /api/staff/[id]/invite`).
+  - Neutral rate-limited **Forgot password?** flow (`/api/auth/forgot-password`), `/reset/[token]`, **Change password** (auto-revokes other devices), and **Active devices** management (`GET/DELETE /api/auth/sessions`).
+  - Mobile **Account & security** screen accessible to Owner, Desk, Trainer, and Member (plus **App invite** + **Reset link** with clipboard fallback in Owner sheet).
+- **Phase 3 — 60-Second Rotating QR Pass, Member Photos & Live QA (`a3fa628`)**
+  - HMAC-SHA256 60s rotating QR (`GYM1.<memberId>.<window>.<sig16>`) with ±1 minute clock-skew tolerance, `QR_EXPIRED` / `QR_INVALID` rejection (`409`), and lazy `qrSecret` backfill.
+  - Live countdown bar & auto-refresh on app resume in Flutter `MemberPassView` (with offline tap-to-retry fallback; expired/paused passes never emit a QR).
+  - Private Supabase Storage client (`app/src/lib/storage.ts`), `POST/DELETE /api/members/[id]/photo`, **Take photo / Choose from gallery** picker in Owner sheet, and face-photo verification card on Reception scan outcome (with `NetworkImage` error fallback).
+  - **Physical Android 16 (`23090RA98I`) QA completed** after Phases 0–3: fixed 21 total issues including Gradle `9.5.0` / AGP `9.3.1` / Kotlin `2.4.20` upgrade, `SUPER_ADMIN` mobile guard, `_dependents.isEmpty` tab-switch crash, Android 3-button nav bar overlap in bottom sheets, KPI card & language toggle overflows, and single-row filter chips.
+
+### What Is Left (To Reach Full Production v1)
+
+- [ ] **Phase 4 — Direct UPI Verification Queue, Receipts & Refund/Audit Parity**
+  - `PaymentSubmission` table + private `payment-proofs` screenshot uploads.
+  - Member **UTR / screenshot submission** after tapping `upi://pay` (`Pending / Approved / Rejected` status chips).
+  - Owner/Desk **Verification Queue** with atomic approve/reject (duplicate UTR protection + double-approve `409` race guard).
+  - Owner **Refund / Reversal** immutable ledger flow + downloadable/shareable **PDF receipts**.
+- [ ] **Phase 5 — Full Mobile ↔ Web Parity & Operational Polish**
+  - Missing Flutter Owner screens under `More`: **Gym Settings** (UPI ID, grace days, Wall QR poster/rotate), **Plans CRUD**, **Staff CRUD** (invite/reset/deactivate), **Member Detail Screen** (full edit, receipts, visits, PT/diet, audit timeline), **CSV Export** share, and **Payment Verification Queue** badge.
+  - Customizable Hinglish/English WhatsApp template editor + trainer diet plan templates + assigned-member filter.
+  - Migrate remaining Flutter `3.47+` `package:flutter/material.dart` → `package:material_ui/material_ui.dart` deprecation infos.
+- [ ] **Phase 6 — Production Deployment, DPDP Compliance & Play Store Launch**
+  - Provision production **Supabase Mumbai (`ap-south-1`)** project, run `prisma migrate deploy` + `prisma/rls.sql`, create private `member-photos` & `payment-proofs` buckets, deploy `app/` to **Vercel**, and rotate secrets.
+  - Add `/privacy`, `/terms`, and `/delete-account` public pages (Play Store + DPDP Act 2025), member data export & erasure request workflow.
+  - Generate production upload keystore, launcher icon & native splash, build signed AAB, complete Play Console Internal → Closed Pilot → Production release, add Sentry + `/api/health` uptime monitoring.
+  - Onboard first **3 paid Gomti Nagar pilot gyms**.
+- [ ] **Phase 7 — Post-v1 Expansion *(Deferred until 10+ paying gyms)***
+  - Live **Razorpay checkout + UPI AutoPay mandates** (KYC, webhooks, 24h RBI pre-debit alerts).
+  - Automated **WhatsApp Business API** (BSP / Meta Cloud API + scheduled cron jobs).
+  - Self-serve gym signup & automated SaaS billing.
+  - Offline check-in queue + iOS App Store build.
+
+**Next milestone:** Start **Phase 4 — Direct UPI Verification Queue, Receipts & Refund/Audit Parity**. For the business & discovery playbook, see [`COMPLETE-GUIDE-AND-WORKFLOW.md`](./COMPLETE-GUIDE-AND-WORKFLOW.md#11-10-day-gomti-nagar-validation-plan-do-before-coding).
