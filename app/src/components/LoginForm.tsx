@@ -20,6 +20,8 @@ export function LoginForm() {
   const [password, setPassword] = useState("demo1234");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [forgotOpen, setForgotOpen] = useState(false);
+  const [forgotNote, setForgotNote] = useState("");
 
   async function submitLogin(id: string, pw: string) {
     setError("");
@@ -73,9 +75,21 @@ export function LoginForm() {
             />
           </div>
           <div>
-            <label htmlFor="password" className="block text-[13px] font-medium text-[#171717] mb-1.5">
-              Password
-            </label>
+            <div className="flex items-center justify-between mb-1.5">
+              <label htmlFor="password" className="block text-[13px] font-medium text-[#171717]">
+                Password
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  setForgotOpen((o) => !o);
+                  setForgotNote("");
+                }}
+                className="text-[12px] text-[#00654f] hover:underline cursor-pointer"
+              >
+                Forgot password?
+              </button>
+            </div>
             <input
               id="password"
               type="password"
@@ -86,6 +100,32 @@ export function LoginForm() {
               className="w-full h-11 sm:h-10 px-3 rounded-[8px] border border-[rgba(23,23,23,0.14)] bg-white text-[16px] sm:text-[14px] text-[#171717]"
             />
           </div>
+
+          {forgotOpen && (
+            <div className="rounded-[8px] bg-[#f4f4f5] border border-[rgba(23,23,23,0.08)] p-3 space-y-2 text-[13px] text-[#525252]">
+              <p>Enter your email or phone above and request a WhatsApp reset link from your gym owner.</p>
+              <button
+                type="button"
+                onClick={async () => {
+                  if (!identifier.trim()) {
+                    setForgotNote("Enter your email or phone first.");
+                    return;
+                  }
+                  const res = await fetch("/api/auth/forgot-password", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ identifier: identifier.trim() }),
+                  });
+                  const d = await res.json();
+                  setForgotNote(d.message || d.error || "Request logged.");
+                }}
+                className="h-8 px-3 rounded-[6px] border border-[rgba(23,23,23,0.14)] bg-white text-[12px] font-medium text-[#171717] cursor-pointer"
+              >
+                Log reset request
+              </button>
+              {forgotNote && <p className="text-[12px] text-[#15803d]">{forgotNote}</p>}
+            </div>
+          )}
 
           {error && (
             <div className="rounded-[8px] bg-[#fef2f2] border border-[#fecaca] text-[#b91c1c] px-3 py-2.5 text-[13px]">

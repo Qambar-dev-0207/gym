@@ -75,6 +75,16 @@ class OwnerMoreView extends StatelessWidget {
                 trailing: const Icon(Icons.chevron_right, size: 18, color: AppColors.inkMuted),
                 onTap: () => context.push('/owner/followups'),
               ),
+              if (!auth.demo) ...[
+                const Divider(height: 1, color: AppColors.border),
+                ListTile(
+                  leading: const Icon(Icons.security_outlined, size: 20, color: AppColors.inkSecondary),
+                  title: const Text('Account & security', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
+                  subtitle: const Text('Change password and manage active devices', style: TextStyle(fontSize: 12, color: AppColors.inkMuted)),
+                  trailing: const Icon(Icons.chevron_right, size: 18, color: AppColors.inkMuted),
+                  onTap: () => context.push('/account'),
+                ),
+              ],
             ],
           ),
         ),

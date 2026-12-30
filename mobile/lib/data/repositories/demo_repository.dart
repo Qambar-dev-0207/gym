@@ -898,4 +898,34 @@ class DemoRepository implements GymRepository {
           '$gym • Last $rangeDays days\n${formatINR(total)} collected across ${paid.length} receipts.\n${renewed.length} of $dueCount plans due renewed.\n${formatINR(_sum(_people, "due"))} outstanding today.',
     });
   }
+
+  @override
+  Future<Map<String, dynamic>> sendMemberInvite(String memberId) async =>
+      throw 'App invites are disabled in offline Pitch Demo.';
+
+  @override
+  Future<Map<String, dynamic>> sendMemberResetLink(String memberId) async =>
+      throw 'Password reset links are disabled in offline Pitch Demo.';
+
+  @override
+  Future<Map<String, dynamic>> sendStaffLink(String staffId, {String type = 'RESET'}) async =>
+      throw 'Staff links are disabled in offline Pitch Demo.';
+
+  @override
+  Future<String> requestPasswordReset(String identifier) async =>
+      'Password reset is disabled in offline Pitch Demo.';
+
+  @override
+  Future<int> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async =>
+      throw 'Password changes are disabled in offline Pitch Demo.';
+
+  @override
+  Future<List<({String id, String createdAt, String expiresAt, bool isCurrent})>> getActiveSessions() async =>
+      const [];
+
+  @override
+  Future<bool> revokeSession(String sessionId) async => false;
 }

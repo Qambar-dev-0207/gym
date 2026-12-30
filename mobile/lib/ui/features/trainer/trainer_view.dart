@@ -175,11 +175,13 @@ class _TrainerMemberSheetState extends State<_TrainerMemberSheet> {
       PassState.active => 'Active membership, ready to train',
       PassState.grace => 'In short grace window, reception handles renewal',
       PassState.paused => 'Membership on hold, direct member to reception',
-      _ => 'Pass paused past grace, direct member to reception',
+      _ => 'Pass expired past grace, direct member to reception',
     };
 
-    return Padding(
-      padding: EdgeInsets.fromLTRB(20, 12, 20, MediaQuery.of(context).viewInsets.bottom + 24),
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(20, 12, 20, MediaQuery.of(context).viewInsets.bottom + 20),
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -315,6 +317,7 @@ class _TrainerMemberSheetState extends State<_TrainerMemberSheet> {
             ],
           ],
         ),
+      ),
       ),
     );
   }

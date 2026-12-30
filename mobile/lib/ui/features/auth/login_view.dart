@@ -172,7 +172,32 @@ class _LoginViewState extends State<LoginView> {
                                 decoration: const InputDecoration(hintText: 'name@gym.in'),
                               ),
                               const SizedBox(height: 14),
-                              const Text('Password', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  const Text('Password', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
+                                  TextButton(
+                                    style: TextButton.styleFrom(
+                                      padding: EdgeInsets.zero,
+                                      minimumSize: const Size(0, 28),
+                                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                    ),
+                                    onPressed: () {
+                                      showDialog<void>(
+                                        context: context,
+                                        builder: (_) => _ForgotPasswordDialog(
+                                          auth: widget.auth,
+                                          initialIdentifier: _idCtrl.text.trim(),
+                                        ),
+                                      );
+                                    },
+                                    child: const Text(
+                                      'Forgot password?',
+                                      style: TextStyle(fontSize: 12, color: AppColors.accent),
+                                    ),
+                                  ),
+                                ],
+                              ),
                               const SizedBox(height: 6),
                               TextField(
                                 controller: _pwCtrl,
@@ -262,6 +287,104 @@ class _LoginViewState extends State<LoginView> {
           },
         ),
       ),
+    );
+  }
+}
+
+class _ForgotPasswordDialog extends StatefulWidget {
+  const _ForgotPasswordDialog({required this.auth, required this.initialIdentifier});
+  final AuthViewModel auth;
+  final String initialIdentifier;
+
+  @override
+  State<_ForgotPasswordDialog> createState() => _ForgotPasswordDialogState();
+}
+
+class _ForgotPasswordDialogState extends State<_ForgotPasswordDialog> {
+  late final TextEditingController _ctrl;
+  String? _feedback;
+  bool _isError = false;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = TextEditingController(text: widget.initialIdentifier);
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Forgot password'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'Log a request and ask your gym owner or reception for a WhatsApp reset link (valid 1 hour).',
+              style: TextStyle(fontSize: 13, color: AppColors.inkSecondary),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _ctrl,
+              decoration: const InputDecoration(labelText: 'Email or 10-digit phone'),
+            ),
+            if (_feedback != null) ...[
+              const SizedBox(height: 10),
+              Text(
+                _feedback!,
+                style: TextStyle(fontSize: 12, color: _isError ? AppColors.expiredText : AppColors.activeText),
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close')),
+        FilledButton(
+          onPressed: _busy
+              ? null
+              : () async {
+                  if (_ctrl.text.trim().length < 3) {
+                    setState(() {
+                      _feedback = 'Enter your email or 10-digit phone number.';
+                      _isError = true;
+                    });
+                    return;
+                  }
+                  setState(() {
+                    _busy = true;
+                    _feedback = null;
+                  });
+                  try {
+                    final msg = await widget.auth.requestPasswordReset(_ctrl.text.trim());
+                    if (mounted) {
+                      setState(() {
+                        _feedback = msg;
+                        _isError = false;
+                      });
+                    }
+                  } catch (e) {
+                    if (mounted) {
+                      setState(() {
+                        _feedback = e.toString();
+                        _isError = true;
+                      });
+                    }
+                  } finally {
+                    if (mounted) setState(() => _busy = false);
+                  }
+                },
+          child: Text(_busy ? 'Sending...' : 'Request link'),
+        ),
+      ],
     );
   }
 }

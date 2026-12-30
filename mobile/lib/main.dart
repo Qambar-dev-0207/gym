@@ -8,6 +8,7 @@ import 'data/services/token_store.dart';
 import 'domain/models.dart';
 import 'ui/core/theme.dart';
 import 'ui/core/widgets.dart';
+import 'ui/features/auth/account_security_view.dart';
 import 'ui/features/auth/auth_view_model.dart';
 import 'ui/features/auth/login_view.dart';
 import 'ui/features/desk/check_in_view.dart';
@@ -104,10 +105,7 @@ GoRouter buildAppRouter({
         path: '/login',
         builder: (context, state) => repository is DemoRepository ? DemoHome(auth:auth, repo:repository) : LoginView(auth: auth),
       ),
-      StatefulShellRoute(
-        // Reopen the active view so that changed balances are current and a
-        // camera on the previous tab does not keep reading passes.
-        navigatorContainerBuilder: (context,shell,children)=>children[shell.currentIndex],
+      StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => _RoleShellScaffold(
           auth: auth,
           navigationShell: shell,
@@ -170,10 +168,7 @@ GoRouter buildAppRouter({
           body: FollowUpsView(repository: repository),
         ),
       ),
-      StatefulShellRoute(
-        // Reopen the active view so that changed balances are current and a
-        // camera on the previous tab does not keep reading passes.
-        navigatorContainerBuilder: (context,shell,children)=>children[shell.currentIndex],
+      StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => _RoleShellScaffold(
           auth: auth,
           navigationShell: shell,
@@ -216,7 +211,7 @@ GoRouter buildAppRouter({
       GoRoute(
         path: '/trainer',
         builder: (context, state) => Scaffold(
-          appBar: _buildRoleAppBar(auth),
+          appBar: _buildRoleAppBar(auth, showAccount: true),
           body: TrainerView(repository: repository),
         ),
       ),
@@ -260,9 +255,16 @@ GoRouter buildAppRouter({
         ),
       ),
       GoRoute(
+        path: '/account',
+        builder: (context, state) => Scaffold(
+          appBar: AppBar(title: const Text('Account & security', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500))),
+          body: AccountSecurityView(auth: auth, repository: repository),
+        ),
+      ),
+      GoRoute(
         path: '/member',
         builder: (context, state) => Scaffold(
-          appBar: _buildRoleAppBar(auth),
+          appBar: _buildRoleAppBar(auth, showAccount: true),
           body: MemberPassView(repository: repository),
         ),
       ),
@@ -270,7 +272,7 @@ GoRouter buildAppRouter({
   );
 }
 
-PreferredSizeWidget _buildRoleAppBar(AuthViewModel auth) {
+PreferredSizeWidget _buildRoleAppBar(AuthViewModel auth, {bool showAccount = false}) {
   final user = auth.user;
   return AppBar(
     title: Row(
@@ -297,6 +299,14 @@ PreferredSizeWidget _buildRoleAppBar(AuthViewModel auth) {
       ],
     ),
     actions: [
+      if (showAccount && !auth.demo)
+        Builder(
+          builder: (ctx) => IconButton(
+            tooltip: 'Account & security',
+            onPressed: () => ctx.push('/account'),
+            icon: const Icon(Icons.manage_accounts_outlined, size: 20, color: AppColors.inkSecondary),
+          ),
+        ),
       IconButton(
         tooltip: auth.demo ? 'Switch role' : 'Sign out',
         onPressed: auth.busy ? null : () => auth.logout(),
@@ -320,7 +330,7 @@ class _RoleShellScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: _buildRoleAppBar(auth),
+      appBar: _buildRoleAppBar(auth, showAccount: auth.user?.role == UserRole.desk),
       body: navigationShell,
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(

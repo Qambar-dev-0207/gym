@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../data/repositories/gym_repository.dart';
 import '../../../domain/models.dart';
 import '../../core/formatters.dart';
@@ -108,8 +110,10 @@ class _OwnerDeskViewState extends State<OwnerDeskView> {
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheet) => Padding(
-          padding: EdgeInsets.fromLTRB(20, 12, 20, MediaQuery.of(ctx).viewInsets.bottom + 24),
+        builder: (ctx, setSheet) => SafeArea(
+          top: false,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(20, 12, 20, MediaQuery.of(ctx).viewInsets.bottom + 20),
           child: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -199,6 +203,7 @@ class _OwnerDeskViewState extends State<OwnerDeskView> {
                 ),
               ],
             ),
+          ),
           ),
         ),
       ),
@@ -507,8 +512,10 @@ class _OwnerMemberSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -692,8 +699,67 @@ class _OwnerMemberSheet extends StatelessWidget {
                 ),
               ],
             ),
+            if (repository is! DemoRepository) ...[
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () async {
+                        try {
+                          final res = await repository.sendMemberInvite(member.id);
+                          final waUrl = res['waUrl'] as String?;
+                          final inviteUrl = res['inviteUrl'] as String?;
+                          bool launched = false;
+                          if (waUrl != null && waUrl.isNotEmpty) {
+                            launched = await launchUrl(Uri.parse(waUrl), mode: LaunchMode.externalApplication);
+                          }
+                          if (!launched && inviteUrl != null) {
+                            await Clipboard.setData(ClipboardData(text: inviteUrl));
+                            await onDone('WhatsApp unavailable — invite link copied to clipboard.', warn: true);
+                          } else {
+                            await onDone('App setup invite opened for ${member.fullName}');
+                          }
+                        } catch (e) {
+                          await onDone(e.toString(), err: true);
+                        }
+                      },
+                      icon: const Icon(Icons.send_to_mobile_outlined, size: 16),
+                      label: const Text('App invite'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () async {
+                        try {
+                          final res = await repository.sendMemberResetLink(member.id);
+                          final waUrl = res['waUrl'] as String?;
+                          final resetUrl = res['resetUrl'] as String?;
+                          bool launched = false;
+                          if (waUrl != null && waUrl.isNotEmpty) {
+                            launched = await launchUrl(Uri.parse(waUrl), mode: LaunchMode.externalApplication);
+                          }
+                          if (!launched && resetUrl != null) {
+                            await Clipboard.setData(ClipboardData(text: resetUrl));
+                            await onDone('WhatsApp unavailable — reset link copied to clipboard.', warn: true);
+                          } else {
+                            await onDone('Reset link opened for ${member.fullName}');
+                          }
+                        } catch (e) {
+                          await onDone(e.toString(), err: true);
+                        }
+                      },
+                      icon: const Icon(Icons.lock_reset, size: 16),
+                      label: const Text('Reset link'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ],
         ),
+      ),
       ),
     );
   }

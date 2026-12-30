@@ -150,16 +150,18 @@ class _CheckInViewState extends State<CheckInView> {
                 children: [
                   SizedBox(
                     height: 300,
-                    child: MobileScanner(
-                      onDetect: (capture) {
-                        final now = DateTime.now();
-                        if (now.difference(_lastScan).inMilliseconds < 2500) return;
-                        final code = capture.barcodes.firstOrNull?.rawValue;
-                        if (code == null || code.trim().isEmpty) return;
-                        _lastScan = now;
-                        _checkIn(passToken: code.trim(), method: 'MEMBER_QR');
-                      },
-                    ),
+                    child: TickerMode.valuesOf(context).enabled
+                        ? MobileScanner(
+                            onDetect: (capture) {
+                              final now = DateTime.now();
+                              if (now.difference(_lastScan).inMilliseconds < 2500) return;
+                              final code = capture.barcodes.firstOrNull?.rawValue;
+                              if (code == null || code.trim().isEmpty) return;
+                              _lastScan = now;
+                              _checkIn(passToken: code.trim(), method: 'MEMBER_QR');
+                            },
+                          )
+                        : const SizedBox.shrink(),
                   ),
                   Padding(
                     padding: const EdgeInsets.all(16),

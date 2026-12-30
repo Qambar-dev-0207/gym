@@ -252,4 +252,48 @@ class GymRepository {
 
   Future<ReportData> getReport({int rangeDays = 30}) async =>
       ReportData.fromJson(await _api.get('/api/reports?range=$rangeDays'));
+
+  Future<Map<String, dynamic>> sendMemberInvite(String memberId) =>
+      _api.post('/api/members/$memberId/invite');
+
+  Future<Map<String, dynamic>> sendMemberResetLink(String memberId) =>
+      _api.post('/api/members/$memberId/reset-link');
+
+  Future<Map<String, dynamic>> sendStaffLink(String staffId, {String type = 'RESET'}) =>
+      _api.post('/api/staff/$staffId/invite', {'type': type});
+
+  Future<String> requestPasswordReset(String identifier) async {
+    final res = await _api.post('/api/auth/forgot-password', {'identifier': identifier.trim()});
+    return (res['message'] ?? 'Ask your gym owner for a WhatsApp reset link.') as String;
+  }
+
+  Future<int> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final res = await _api.post('/api/auth/change-password', {
+      'currentPassword': currentPassword,
+      'newPassword': newPassword,
+    });
+    return (res['revokedOtherSessions'] ?? 0) as int;
+  }
+
+  Future<List<({String id, String createdAt, String expiresAt, bool isCurrent})>> getActiveSessions() async {
+    final res = await _api.get('/api/auth/sessions');
+    final raw = (res['sessions'] as List<dynamic>?) ?? const [];
+    return raw.map((e) {
+      final m = e as Map<String, dynamic>;
+      return (
+        id: m['id'] as String,
+        createdAt: (m['createdAt'] ?? '') as String,
+        expiresAt: (m['expiresAt'] ?? '') as String,
+        isCurrent: (m['isCurrent'] ?? false) as bool,
+      );
+    }).toList();
+  }
+
+  Future<bool> revokeSession(String sessionId) async {
+    final res = await _api.delete('/api/auth/sessions/$sessionId');
+    return (res['revokedCurrent'] ?? false) as bool;
+  }
 }

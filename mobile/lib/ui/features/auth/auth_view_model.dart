@@ -62,6 +62,9 @@ class AuthViewModel extends ChangeNotifier {
     }
   }
 
+  Future<String> requestPasswordReset(String identifier) =>
+      _repo.requestPasswordReset(identifier);
+
   Future<void> logout() async {
     _busy = true;
     _error = null;
